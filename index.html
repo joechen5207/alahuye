@@ -1086,6 +1086,8 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     gallery: document.getElementById('gallery')
   };
   var film = document.getElementById('film');
+  /* 宽屏用 1080p 高清版，手机用 720p（2026-12-13） */
+  (function(){ var f=document.getElementById('film'); if(f && window.innerWidth>=900){ f.src='assets/film_hd.mp4'; } })();
   var intro = document.getElementById('intro');
   var introBox = document.getElementById('introBox');
   var filmBox = document.getElementById('filmBox');
