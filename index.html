@@ -847,7 +847,7 @@
       </div>
     </div>
     <div class="player-caption">· FOR YOU · 01.18 ·</div>
-    <button id="filmSkip" class="film-skip" type="button">视频打不开？点这里继续</button>
+    <button id="filmSkip" class="film-skip" type="button">视频播不了？点这里直接打开视频</button>
   </section>
 
   <!-- 视图 5：摄影作品集 -->
@@ -1805,12 +1805,9 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     film.addEventListener('waiting', armFilmSkipWatch);
   }
   if (filmSkip) filmSkip.addEventListener('click', function () {
-    introSwitched = true;
-    if (introTimer) { clearTimeout(introTimer); introTimer = null; }
-    intro.pause(); film.pause(); hideFilmPlayBtn();
+    /* 兜底不是跳过正片：直接打开视频文件本身，用系统播放器看完再回来 */
     hm('c0', 'e14', 'player');
-    showOv(ov1);
-    playBirthday();
+    window.open('assets/film.mp4', '_blank');
   });
 
   document.getElementById('replay').addEventListener('click', function () {
