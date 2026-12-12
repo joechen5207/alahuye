@@ -641,9 +641,16 @@
     #cover #toGallery { font-size: 24px; padding: 12px 34px; }
     #cover #toAsk { font-size: 16px; padding: 7px 20px; }
   }
+
+  /* 入口陷阱页：只有「进入」，点后音乐解锁并露出锁定页（2026-12-13 Joe 要求） */
+  #entryGate { position: fixed; inset: 0; z-index: 999; display: flex; align-items: center; justify-content: center;
+    background: #181e2c; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #entryGate .entry-btn { font-size: 34px; letter-spacing: .35em; text-indent: .35em; padding: 22px 54px; }
+  #entryGate.gone { display: none; }
 </style>
 </head>
 <body>
+  <div id="entryGate"><button class="px-btn primary entry-btn" type="button">进入</button></div>
 
   <!-- 视图 0：密码门 -->
   <section id="lockGate" class="view">
@@ -2669,6 +2676,13 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     }
     if('requestIdleCallback' in window) requestIdleCallback(function(){ setTimeout(next, 800); }, {timeout: 3000});
     else setTimeout(next, 1500);
+  })();
+
+  /* 入口页点击即消失（同一次点击解锁音乐自动播放） */
+  (function(){
+    var eg = document.getElementById('entryGate');
+    if (!eg) return;
+    eg.addEventListener('click', function(){ eg.classList.add('gone'); });
   })();
 </script>
 </body>
