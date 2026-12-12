@@ -351,7 +351,7 @@
   .film-play-btn{position:absolute;inset:0;margin:auto;width:76px;height:76px;border-radius:50%;
     border:3px solid rgba(255,255,255,.9);background:rgba(0,0,0,.45);color:#fff;font-size:30px;
     line-height:1;cursor:pointer;z-index:5;-webkit-tap-highlight-color:transparent}
-  .film-skip{display:block;margin:10px auto 0;background:none;border:none;color:rgba(255,255,255,.65);
+  .film-skip{display:none;margin:10px auto 0;background:none;border:none;color:rgba(255,255,255,.65);
     font-size:13px;text-decoration:underline;cursor:pointer;padding:8px 12px}
   /* 自定义主片控件：总时长固定显示 01:18（01.18 生日），进度按 78 秒标尺映射 */
   .film-controls{position:absolute;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:center;gap:8px;
@@ -430,6 +430,7 @@
     .photo img, .gal-grid img { transition: transform .15s ease, box-shadow .15s ease; }
     .photo img:hover, .gal-grid img:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 #11151f; }
     .film-skip:hover { color: #fff; }
+    .film-skip.show { display: block; }
     .film-play-btn:hover { background: rgba(226,85,63,.75); }
     .letter-seal:hover .letter-hint { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 #2b2620; }
     button:focus-visible, input:focus-visible { outline: 3px solid #ffe9a8; outline-offset: 2px; }
@@ -1790,6 +1791,19 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   });
   // [rebuild fix] 视频打不开兜底：直接跳到播完弹窗
   var filmSkip = document.getElementById('filmSkip');
+  /* 兜底入口默认隐藏：视频报错或长时间无进度才出现，避免误触跳过正片 */
+  var filmStallTimer = null;
+  function armFilmSkipWatch() {
+    if (filmStallTimer) clearTimeout(filmStallTimer);
+    filmStallTimer = setTimeout(function () {
+      if (film && film.currentTime < 0.5 && !film.ended) filmSkip.classList.add('show');
+    }, 12000);
+  }
+  if (film) {
+    film.addEventListener('error', function () { filmSkip.classList.add('show'); });
+    film.addEventListener('playing', function () { filmSkip.classList.remove('show'); if (filmStallTimer) clearTimeout(filmStallTimer); });
+    film.addEventListener('waiting', armFilmSkipWatch);
+  }
   if (filmSkip) filmSkip.addEventListener('click', function () {
     introSwitched = true;
     if (introTimer) { clearTimeout(introTimer); introTimer = null; }
