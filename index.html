@@ -656,6 +656,17 @@
     .player-wrap { max-width: min(1120px, 94vw); }
     #cover .card { max-height: calc(100dvh - 28px); overflow-y: auto; }
   }
+
+  /* 外屏/手机主菜单压缩：两按钮完整露出（2026-12-13） */
+  @media (max-width: 699px) {
+    #cover { justify-content: flex-start; overflow-y: auto; padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+    #cover .card { margin: auto 0; padding: 20px 22px 16px; max-height: calc(100dvh - 24px); overflow-y: auto; }
+    #cover .cover-title { padding: 10px 8px; margin-bottom: 10px; }
+    #cover .lines { gap: 2px; margin-bottom: 8px; }
+    #cover .lines p { line-height: 1.35; }
+    #cover .sub { margin-bottom: 10px; }
+    .choices.col { gap: 10px; }
+  }
 </style>
 </head>
 <body>
