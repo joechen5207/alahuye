@@ -1328,6 +1328,12 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     }
   }
   function syncMusic() { setMusic(musicWant); }
+  /* 切歌时文件未缓冲完导致 play 失败：canplay 后自动补播（2026-12-13 密码门无声修复） */
+  Object.keys(musicTracks).forEach(function (k) {
+    musicTracks[k].el.addEventListener('canplay', function () {
+      if (musicWant === k && musicInteracted && !musicMuted && !musicDucked && musicTracks[k].el.paused) syncMusic();
+    });
+  });
   function musicForView(name) {
     if (name === 'lockGate') return 'lock';
     if (name === 'gate' || name === 'consent') return 'age';
