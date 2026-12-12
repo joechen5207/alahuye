@@ -231,6 +231,7 @@
   .lock-bypass { display: none; margin-top: 20px; }
   .lock-bypass.show { display: flex; flex-direction: column; align-items: center; gap: 12px; }
   .lock-bypass .pwd { width: 150px; margin: 0; }
+  .lock-bypass-tip { font-size: 17px; line-height: 1.5; color: #ffe9a8; text-align: center; }
   .shake { animation: shake .35s ease; }
   @keyframes shake {
     0%,100% { transform: translateX(0); }
@@ -624,6 +625,7 @@
       <button id="lockCalBtn" class="lock-cal-btn" type="button">零点提醒我</button>
       <div id="lockCalTip" class="lock-cal-tip" hidden></div>
       <div id="lockBypass" class="lock-bypass">
+        <div class="lock-bypass-tip">运气不错，可惜你猜不到我的后台密码😏</div>
         <input id="lockPwd" class="pwd" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off">
         <button id="lockVerify" class="px-btn primary center">验证身份</button>
       </div>
@@ -870,7 +872,9 @@
   <audio id="egg2Audio" src="assets/egg2.m4a" preload="auto"></audio>
   <audio id="egg3Audio" src="assets/egg3.m4a" preload="auto"></audio>
   <audio id="letterAudio" src="assets/letter.m4a" preload="auto"></audio>
-  <audio id="bgm" src="assets/bgm.m4a" loop="loop" preload="auto"></audio>
+  <audio id="bgm" src="assets/bgm.m4a" loop="loop" preload="metadata"></audio>
+  <audio id="lockBgm" src="assets/lock_bgm.m4a" loop="loop" preload="auto"></audio>
+  <audio id="galleryBgm" src="assets/gallery_bgm.m4a" loop="loop" preload="metadata"></audio>
 
   <!-- 弹窗 1：生日祝福 -->
   <div id="ov1" class="overlay hidden">
@@ -1198,35 +1202,154 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   document.addEventListener('pointerdown', ensureAudio);
   document.addEventListener('click', ensureAudio);
 
-  /* ===== 相册 BGM：进相册播放，彩蛋/贺信播放时暂停避让 ===== */
+  /* ===== 全站音乐管理器：单通道交叉淡化，任何时刻最多一首背景乐在响 =====
+     音乐线：锁定页 Vienna(lock_bgm) → 密码门/A NOTE/主菜单 This Is the Age(bgm)
+     → 摄影展口哨(gallery_bgm) → 视频/彩蛋/贺信无背景乐（原声/语音/清唱独占）
+     → 结尾蛋糕生日歌合成。切换 1.2s 交叉淡化；语音/清唱 duck 避让；
+     静音开关（锁定页喇叭）全局一致；切后台暂停、回前台恢复。
+     iOS 上 audio.volume 不可调，统一走 Web Audio GainNode，失败回退 volume。 */
   var bgm = document.getElementById('bgm');
-  var bgmTimer = null, bgmRampTimer = null;
-  var BGM_BASE = 1.0, BGM_FADE = 10;
-  function rampBgm(target, dur) {
-    if (bgmRampTimer) { clearInterval(bgmRampTimer); bgmRampTimer = null; }
-    var start = bgm.volume, steps = Math.max(1, Math.round(dur * 10)), i = 0;
-    bgmRampTimer = setInterval(function () {
-      i++;
-      var v = start + (target - start) * (i / steps);
-      bgm.volume = Math.max(0, Math.min(1, v));
-      if (i >= steps) { clearInterval(bgmRampTimer); bgmRampTimer = null; }
-    }, 100);
+  var musicTracks = {
+    lock:    { el: document.getElementById('lockBgm'),    vol: 0.40, node: null, target: 0, timer: null, volTimer: null },
+    age:     { el: bgm,                                   vol: 0.40, node: null, target: 0, timer: null, volTimer: null },
+    gallery: { el: document.getElementById('galleryBgm'), vol: 0.25, node: null, target: 0, timer: null, volTimer: null }
+  };
+  var musicWant = null;        /* 当前阶段想要的背景乐（null=无） */
+  var musicMuted = false;      /* 全局静音（锁定页喇叭） */
+  var musicInteracted = false; /* 用户点过页面（自动播放解锁） */
+  var musicDucked = false;     /* 语音/清唱避让中 */
+  var lockBgmStartedOnce = false;
+  function musicRoute(t) {
+    if (t.node || !audioCtx) return;
+    try {
+      var src = audioCtx.createMediaElementSource(t.el);
+      t.node = audioCtx.createGain();
+      t.node.gain.value = 0;
+      src.connect(t.node); t.node.connect(audioCtx.destination);
+      try { t.el.volume = 1; } catch (e) {}
+    } catch (e) { t.node = null; }
   }
-  function startBgm() {
-    if (bgmTimer) { clearTimeout(bgmTimer); bgmTimer = null; }
-    bgm.play().catch(function () {});
-    rampBgm(BGM_BASE, BGM_FADE);
+  function musicGainTo(t, v, dur) {
+    t.target = v;
+    if (t.node && audioCtx) {
+      var now = audioCtx.currentTime;
+      t.node.gain.cancelScheduledValues(now);
+      t.node.gain.setValueAtTime(t.node.gain.value, now);
+      t.node.gain.linearRampToValueAtTime(v, now + dur);
+    } else {
+      if (t.volTimer) clearInterval(t.volTimer);
+      var start = t.el.volume, steps = Math.max(1, Math.round(dur * 20)), i = 0;
+      t.volTimer = setInterval(function () {
+        i++;
+        t.el.volume = Math.max(0, Math.min(1, start + (v - start) * (i / steps)));
+        if (i >= steps) { clearInterval(t.volTimer); t.volTimer = null; }
+      }, 50);
+    }
   }
-  function stopBgm() {
-    if (bgmTimer) { clearTimeout(bgmTimer); bgmTimer = null; }
-    if (bgmRampTimer) { clearInterval(bgmRampTimer); bgmRampTimer = null; }
-    rampBgm(0, 0.5);
-    bgm.pause();
+  function musicFadeOut(t, dur) {
+    if (t.el.paused && t.target === 0) return;
+    musicGainTo(t, 0, dur);
+    if (t.timer) clearTimeout(t.timer);
+    t.timer = setTimeout(function () {
+      t.timer = null;
+      if (t.target === 0) t.el.pause();
+    }, dur * 1000 + 60);
   }
+  function musicFadeIn(name, t, dur) {
+    ensureAudio();
+    musicRoute(t);
+    if (t.timer) { clearTimeout(t.timer); t.timer = null; }
+    if (t.el.paused) {
+      if (!t.node) { try { t.el.volume = 0; } catch (e) {} }
+      var p = t.el.play();
+      if (p && p.catch) p.catch(function () {});
+    }
+    if (t.target !== t.vol) musicGainTo(t, t.vol, dur);
+    if (name === 'lock' && !lockBgmStartedOnce) { lockBgmStartedOnce = true; hm('c0', 'e05', 'p01'); }
+  }
+  function setMusic(name) {
+    musicWant = name;
+    Object.keys(musicTracks).forEach(function (k) {
+      var t = musicTracks[k];
+      if (k !== name) musicFadeOut(t, 1.2);
+    });
+    if (name && musicInteracted && !musicMuted && !musicDucked && !document.hidden) {
+      musicFadeIn(name, musicTracks[name], 1.2);
+    } else if (name) {
+      musicFadeOut(musicTracks[name], 0.4);
+    }
+  }
+  function syncMusic() { setMusic(musicWant); }
+  function musicForView(name) {
+    if (name === 'lockGate') return 'lock';
+    if (name === 'gate' || name === 'consent') return 'age';
+    if (name === 'cover') return (typeof coverDone !== 'undefined' && coverDone) ? null : 'age';
+    if (name === 'gallery') return 'gallery';
+    return null; /* ask/ready/player 无背景乐 */
+  }
+  /* 兼容旧调用点：startBgm=进相册口哨，stopBgm=停背景乐，duckBgm=语音避让 */
+  function startBgm() { setMusic('gallery'); }
+  function stopBgm() { setMusic(null); }
   function duckBgm(on) {
-    if (on) { bgm.pause(); }
-    else if (curView === 'gallery') { bgm.play().catch(function () {}); }
+    musicDucked = !!on;
+    if (on) {
+      Object.keys(musicTracks).forEach(function (k) { musicFadeOut(musicTracks[k], 0.35); });
+    } else {
+      syncMusic(); /* 仅当当前阶段仍想要背景乐时恢复（如相册彩蛋语音结束） */
+    }
   }
+  /* 首次手势解锁自动播放并补上当前阶段音乐（恢复进度/直达密码门同样适用） */
+  function musicFirstGesture(e) {
+    var btn = document.getElementById('lockBgmBtn');
+    if (e && e.target && btn && btn.contains(e.target)) return;
+    if (musicInteracted) return;
+    musicInteracted = true;
+    ensureAudio();
+    syncMusic();
+  }
+  document.addEventListener('pointerdown', musicFirstGesture, true);
+  document.addEventListener('touchstart', musicFirstGesture, { capture: true, passive: true });
+  /* 锁定页喇叭：全局静音开关 */
+  (function () {
+    var btn = document.getElementById('lockBgmBtn');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      musicMuted = !musicMuted;
+      btn.classList.toggle('muted', musicMuted);
+      btn.setAttribute('aria-pressed', musicMuted ? 'true' : 'false');
+      hm('c0', 'e06', musicMuted ? 'mute' : 'unmute');
+      if (!musicMuted) { musicInteracted = true; ensureAudio(); }
+      syncMusic();
+    });
+  })();
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      Object.keys(musicTracks).forEach(function (k) { musicFadeOut(musicTracks[k], 0.3); });
+    } else {
+      syncMusic();
+    }
+  });
+  window.addEventListener('pagehide', function () {
+    Object.keys(musicTracks).forEach(function (k) { musicFadeOut(musicTracks[k], 0.2); });
+  });
+  /* 自测探针 */
+  window.__music = {
+    state: function () {
+      var out = { want: musicWant, muted: musicMuted, interacted: musicInteracted, ducked: musicDucked, tracks: {} };
+      Object.keys(musicTracks).forEach(function (k) {
+        var t = musicTracks[k];
+        out.tracks[k] = { paused: t.el.paused, target: t.target,
+          gain: t.node ? t.node.gain.value : t.el.volume, time: t.el.currentTime };
+      });
+      return out;
+    }
+  };
+  window.__lockBgm = { state: function () {
+    var st = window.__music.state();
+    return { onLock: st.want === 'lock', interacted: st.interacted, muted: st.muted,
+      playing: !st.tracks.lock.paused, gain: st.tracks.lock.gain,
+      ctxState: audioCtx ? audioCtx.state : null, startedOnce: lockBgmStartedOnce };
+  } };
 
   /* 屏级停留埋点：记录进入节点与时间戳，离开时上报停留秒数 */
 
@@ -1326,6 +1449,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     curOv = ov.id; curOvTime = Date.now();
     if (!restoring) hm('c0', 'e20', curOv);
     setStage(ovStage(ov.id), !restoring);
+    setMusic(null); /* 弹窗阶段（彩蛋/贺信/结尾）无背景乐 */
     saveProgress();
   }
   function hideAllOv() {
@@ -1333,6 +1457,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     [ov1, ov2, ov3, ov4, ov5, ov6, ov7, ov8, ov9, ovLetter].forEach(function (o) { o.classList.add('hidden'); });
     curOv = null;
     resumeViewStage();
+    setMusic(musicForView(curView));
     saveProgress();
   }
 
@@ -1345,7 +1470,8 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     curView = name; curViewTime = Date.now();
     if (!restoring) hm('c0', 'e17', name);
     setStage(viewStage(name), !restoring);
-    if (name === 'cover') { stopBgm(); }
+    musicDucked = false; /* 切视图清除语音避让状态 */
+    setMusic(musicForView(name));
     if (name === 'cover' && coverDone && !restoring) { startBdayLoop(); } else { stopBdayLoop(); }
     if (name === 'gallery') scheduleFilmPreload();
     saveProgress();
@@ -1500,6 +1626,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     hm('c0', 'e16', 'cover');
     stopBdayLoop();
     coverDone = false; renderCoverDone();
+    setMusic('age');
     setStage('p04');
     saveProgress();
   });
@@ -1559,8 +1686,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     filmSeen = true;
     show('player');
     ensureAudio();
-    if (bgmTimer) { clearTimeout(bgmTimer); bgmTimer = null; }
-    bgm.pause();
+    setMusic(null);
     hm('c0', 'play', 'p08');
     showIntro();
   });
@@ -1574,6 +1700,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
 
   // 生日歌（WebAudio 合成旋律，公有领域民谣）
   function playBirthday() {
+    setMusic(null);
     try {
       audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -2384,170 +2511,6 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     window.addEventListener('resize', resize);
     if (!reduced) requestAnimationFrame(frame);
     document.addEventListener('visibilitychange', function () { lastT = performance.now(); });
-  })();
-</script>
-<script>
-  /* ===== 锁定页配乐：原创像素夜车循环（assets/lock_bgm.m4a，30s 无缝）
-     浏览器不许自动播放：首次点按页面任意处淡入；右下角喇叭开关静音；
-     离开锁定页淡出停止，回来恢复；切后台暂停。用 Web Audio 增益做淡入淡出
-     （iOS 上 audio.volume 不可调），buffer loop 保证无缝；失败时退回 audio 元素。 */
-  (function () {
-    var gate = document.getElementById('lockGate');
-    var btn = document.getElementById('lockBgmBtn');
-    if (!gate || !btn) return;
-    var TARGET = 0.35;
-    var interacted = false;   /* 用户点过页面（自动播放解锁） */
-    var muted = false;        /* 本次会话静音状态 */
-    var startedOnce = false;  /* lock_bgm_start 只报一次 */
-    var ctx = null, gain = null, source = null, buffer = null, gainTarget = 0;
-    var bytesPromise = null, decodePromise = null, stopTimer = null;
-    var fallbackEl = null, usingFallback = false;
-
-    function onLock() { return !gate.classList.contains('hidden'); }
-    function track(act, label) {
-      if (window._q9) window._q9.push(['_track'+'Event', 'c0', act, label]);
-    }
-    function wantPlay() { return interacted && !muted && onLock() && !document.hidden; }
-
-    function fetchBytes() {
-      if (!bytesPromise) {
-        bytesPromise = fetch('assets/lock_bgm.m4a').then(function (r) {
-          if (!r.ok) throw new Error('bgm fetch ' + r.status);
-          return r.arrayBuffer();
-        });
-        bytesPromise.catch(function () { bytesPromise = null; });
-      }
-      return bytesPromise;
-    }
-    /* 锁定页是首屏时预取音频字节，点按后立刻能响；已解锁直达则不浪费流量 */
-    if (onLock() && window.fetch) fetchBytes();
-
-    function ensureCtx() {
-      if (ctx) return true;
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return false;
-      try {
-        ctx = new AC();
-        gain = ctx.createGain();
-        gain.gain.value = 0;
-        gain.connect(ctx.destination);
-      } catch (e) { ctx = null; return false; }
-      return true;
-    }
-    function loadBuffer() {
-      if (buffer) return Promise.resolve(buffer);
-      if (!decodePromise) {
-        decodePromise = fetchBytes().then(function (ab) {
-          return new Promise(function (resolve, reject) {
-            var p = ctx.decodeAudioData(ab, resolve, reject);
-            if (p && p.catch) p.catch(reject);
-          });
-        }).then(function (buf) { buffer = buf; return buf; });
-        decodePromise.catch(function () { decodePromise = null; });
-      }
-      return decodePromise;
-    }
-    function rampTo(v, dur) {
-      gainTarget = v;
-      if (!ctx || !gain) return;
-      var t = ctx.currentTime;
-      gain.gain.cancelScheduledValues(t);
-      gain.gain.setValueAtTime(gain.gain.value, t);
-      gain.gain.linearRampToValueAtTime(v, t + dur);
-    }
-    function startSource() {
-      if (source || !buffer) return;
-      source = ctx.createBufferSource();
-      source.buffer = buffer;
-      source.loop = true;
-      source.connect(gain);
-      source.start();
-    }
-    function play() {
-      if (usingFallback) { playFallback(); return; }
-      if (!ensureCtx()) { usingFallback = true; playFallback(); return; }
-      if (ctx.state === 'suspended') ctx.resume();
-      if (stopTimer) { clearTimeout(stopTimer); stopTimer = null; }
-      loadBuffer().then(function () {
-        if (!wantPlay()) return;
-        if (source && gainTarget === TARGET) return; /* 已在播放/淡入中，连点不打断 */
-        startSource();
-        rampTo(TARGET, 1.5);
-        if (!startedOnce) { startedOnce = true; track('e05', 'p01'); }
-      }).catch(function () { usingFallback = true; playFallback(); });
-    }
-    function fadeStop(dur) {
-      if (usingFallback) { if (fallbackEl) fallbackEl.pause(); return; }
-      if (!ctx || !source) return;
-      rampTo(0, dur);
-      if (stopTimer) clearTimeout(stopTimer);
-      var s = source;
-      stopTimer = setTimeout(function () {
-        stopTimer = null;
-        if (source === s) source = null;
-        try { s.stop(); } catch (e) {}
-        try { s.disconnect(); } catch (e) {}
-      }, dur * 1000 + 80);
-    }
-    function playFallback() {
-      if (!fallbackEl) {
-        fallbackEl = new Audio('assets/lock_bgm.m4a');
-        fallbackEl.loop = true;
-        fallbackEl.preload = 'auto';
-      }
-      try { fallbackEl.volume = TARGET; } catch (e) {}
-      var p = fallbackEl.play();
-      if (p && p.catch) p.catch(function () {});
-      if (!startedOnce) { startedOnce = true; track('e05', 'p01'); }
-    }
-    function sync() { if (wantPlay()) play(); else fadeStop(0.8); }
-
-    function firstGesture(e) {
-      if (e.target && btn.contains(e.target)) return; /* 点喇叭本身不算启动手势 */
-      if (!onLock()) return;
-      interacted = true;
-      sync();
-    }
-    document.addEventListener('pointerdown', firstGesture, true);
-    document.addEventListener('touchstart', firstGesture, { capture: true, passive: true });
-
-    btn.addEventListener('click', function () {
-      muted = !muted;
-      btn.classList.toggle('muted', muted);
-      btn.setAttribute('aria-pressed', muted ? 'true' : 'false');
-      if (muted) {
-        track('e06', 'mute');
-        fadeStop(0.4);
-      } else {
-        track('e06', 'unmute');
-        interacted = true; /* 点开关本身即手势 */
-        sync();
-      }
-    });
-
-    /* 离开/回到锁定页（解锁进 gate 等）：淡出停止 / 恢复 */
-    if (window.MutationObserver) {
-      new MutationObserver(function () { sync(); })
-        .observe(gate, { attributes: true, attributeFilter: ['class'] });
-    }
-    document.addEventListener('visibilitychange', function () {
-      if (document.hidden) { fadeStop(0.3); }
-      else { sync(); }
-    });
-    window.addEventListener('pagehide', function () { fadeStop(0.2); });
-
-    /* 便于自测/排查的状态探针 */
-    window.__lockBgm = {
-      state: function () {
-        return {
-          onLock: onLock(), interacted: interacted, muted: muted,
-          playing: usingFallback ? !!(fallbackEl && !fallbackEl.paused) : !!source,
-          gain: gain ? gain.gain.value : null,
-          ctxState: ctx ? ctx.state : null,
-          usingFallback: usingFallback, startedOnce: startedOnce
-        };
-      }
-    };
   })();
 </script>
 <script>

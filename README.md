@@ -13,8 +13,9 @@ h5-rebuild/
     ├── film.mp4          # 主片（78s）
     ├── intro_chat.mp4    # 片头微信聊天动画（10s）
     ├── poster.jpg        # 主片封面图（重建新增，取自主片 70s 帧）
-    ├── bgm.m4a           # 摄影展 BGM
-    ├── lock_bgm.m4a      # 锁定页配乐（原创像素夜车循环 30s，代码合成；首次点按淡入，右下角喇叭开关）
+    ├── bgm.m4a           # This Is the Age（密码门/A NOTE/主菜单）
+    ├── gallery_bgm.m4a   # 摄影展口哨（收礼人原声）
+    ├── lock_bgm.m4a      # 锁定页 Vienna 剪辑循环 67.8s（首次点按淡入，右下角喇叭全局静音）
     ├── egg.m4a           # 摄影展彩蛋语音
     ├── egg2.m4a          # 视频厅彩蛋语音一
     ├── egg3.m4a          # 视频厅彩蛋语音二（跑调歌整蛊）
