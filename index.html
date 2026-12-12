@@ -1406,8 +1406,9 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
         history.replaceState(null, '', location.pathname + location.hash);
       }
     } else {
-      var rawProgress = localStorage.getItem(PROGRESS_KEY);
-      if (rawProgress) savedProgress = JSON.parse(rawProgress);
+      /* 2026-12-13 Joe 决定：每次打开都从初始界面进入，不恢复上次进度 */
+      localStorage.removeItem(PROGRESS_KEY);
+      savedProgress = null;
     }
   } catch (e) { savedProgress = null; }
   var progressState = {
