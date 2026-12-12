@@ -578,6 +578,21 @@
     .lock-cal-btn { margin-top: 10px; padding: 6px 14px; font-size: 15px; }
     .lock-cal-tip { margin-top: 8px; }
   }
+
+  /* 移动端锁定页紧凑版（2026-12-13 vivo 真机反馈：卡片太高遮车、顶部被裁、提醒按钮不明显） */
+  @media (max-width: 700px) {
+    #lockGate { justify-content: flex-start; padding-top: calc(18px + env(safe-area-inset-top)); padding-bottom: calc(108px + env(safe-area-inset-bottom)); overflow-y: auto; }
+    #lockGate .card { padding: 26px 20px 18px; max-width: min(340px, calc(100vw - 40px)); }
+    #lockGate .lock-title { font-size: 17px; line-height: 1.65; margin-bottom: 10px; }
+    #lockGate .lines { gap: 6px; margin-bottom: 12px; }
+    #lockGate .lines p { font-size: 19px; line-height: 1.45; }
+    #lockGate .date { margin-bottom: 8px; }
+    #lockGate .lock-count { margin-top: 8px; padding: 9px 10px; }
+    #lockGate .lock-cal-btn { margin-top: 14px; padding: 12px 30px; font-size: 19px; color: #1d2436; background: #ffe9a8; box-shadow: 4px 4px 0 #e2553f; animation: lockCalPulse 1.6s ease-in-out infinite; }
+    .lock-road { height: 108px; }
+    .lock-bgm-btn { bottom: calc(108px + 10px); }
+  }
+  @keyframes lockCalPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
   /* 主菜单标题字体（2026-12-12 用户选 B）：思源宋体 900 压阵，其余 UI 保持像素风 */
   @font-face { font-family: "Noto Serif SC Title"; src: url("assets/fonts/noto-serif-sc-900.woff2") format("woff2"); font-weight: 900; font-display: swap; }
   /* 主菜单标题层级（2026-12-12 用户要求）：标题是全页最大的字，两行大字排版 */
