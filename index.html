@@ -667,9 +667,12 @@
     #cover .sub { margin-bottom: 10px; }
     .choices.col { gap: 10px; }
   }
+
+  #globalMute{position:fixed;top:calc(14px + env(safe-area-inset-top));left:14px;z-index:60;width:38px;height:38px;border:3px solid #f7ecd8;background:rgba(0,0,0,.45);color:#fff;font-size:17px;display:flex;align-items:center;justify-content:center;cursor:pointer}
 </style>
 </head>
 <body>
+<button id="globalMute" aria-label="背景音乐静音">♪</button>
   <div id="entryGate"><button class="px-btn primary entry-btn" type="button">ENTER</button></div>
 
   <!-- 视图 0：密码门 -->
@@ -1399,6 +1402,12 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       syncMusic();
     });
   })();
+
+  /* 全局背景乐静音（左上角）：只管 BGM，视频/彩蛋/信不受影响（2026-12-13） */
+  (function(){ var b=document.getElementById('globalMute'); if(!b) return;
+    b.addEventListener('click',function(){ musicMuted=!musicMuted; b.textContent=musicMuted?'✕':'♪'; b.style.opacity=musicMuted?'.55':'1';
+      var lb=document.getElementById('lockBgmBtn'); if(lb) lb.classList.toggle('muted',musicMuted);
+      if(!musicMuted){ musicInteracted=true; ensureAudio(); } syncMusic(); }); })();
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
       Object.keys(musicTracks).forEach(function (k) { musicFadeOut(musicTracks[k], 0.3); });
