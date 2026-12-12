@@ -1229,19 +1229,27 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       try { t.el.volume = 1; } catch (e) {}
     } catch (e) { t.node = null; }
   }
-  function musicGainTo(t, v, dur) {
+  function musicGainTo(t, v, dur, slowStart) {
     t.target = v;
     if (t.node && audioCtx) {
       var now = audioCtx.currentTime;
       t.node.gain.cancelScheduledValues(now);
       t.node.gain.setValueAtTime(t.node.gain.value, now);
-      t.node.gain.linearRampToValueAtTime(v, now + dur);
+      if (slowStart && v > 0) {
+        /* 锁定页首次进入：先缓到低增益再慢慢推满，避免没戴耳机被突然吓到 */
+        t.node.gain.linearRampToValueAtTime(v * 0.3, now + dur * 0.45);
+        t.node.gain.linearRampToValueAtTime(v, now + dur);
+      } else {
+        t.node.gain.linearRampToValueAtTime(v, now + dur);
+      }
     } else {
       if (t.volTimer) clearInterval(t.volTimer);
       var start = t.el.volume, steps = Math.max(1, Math.round(dur * 20)), i = 0;
       t.volTimer = setInterval(function () {
         i++;
-        t.el.volume = Math.max(0, Math.min(1, start + (v - start) * (i / steps)));
+        var f = i / steps;
+        if (slowStart && v > start) f = f * f; /* 缓起步 */
+        t.el.volume = Math.max(0, Math.min(1, start + (v - start) * f));
         if (i >= steps) { clearInterval(t.volTimer); t.volTimer = null; }
       }, 50);
     }
@@ -1264,8 +1272,9 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       var p = t.el.play();
       if (p && p.catch) p.catch(function () {});
     }
-    if (t.target !== t.vol) musicGainTo(t, t.vol, dur);
-    if (name === 'lock' && !lockBgmStartedOnce) { lockBgmStartedOnce = true; hm('c0', 'e05', 'p01'); }
+    var firstLock = (name === 'lock' && !lockBgmStartedOnce);
+    if (t.target !== t.vol) musicGainTo(t, t.vol, dur, firstLock);
+    if (firstLock) { lockBgmStartedOnce = true; hm('c0', 'e05', 'p01'); }
   }
   function setMusic(name) {
     musicWant = name;
@@ -1274,7 +1283,8 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       if (k !== name) musicFadeOut(t, 1.2);
     });
     if (name && musicInteracted && !musicMuted && !musicDucked && !document.hidden) {
-      musicFadeIn(name, musicTracks[name], 1.2);
+      /* 锁定页首次淡入约 2.5 秒缓缓进来，其余切换 1.2 秒交叉淡化 */
+      musicFadeIn(name, musicTracks[name], (name === 'lock' && !lockBgmStartedOnce) ? 2.5 : 1.2);
     } else if (name) {
       musicFadeOut(musicTracks[name], 0.4);
     }

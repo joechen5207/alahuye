@@ -15,7 +15,7 @@ h5-rebuild/
     ├── poster.jpg        # 主片封面图（重建新增，取自主片 70s 帧）
     ├── bgm.m4a           # This Is the Age（密码门/A NOTE/主菜单）
     ├── gallery_bgm.m4a   # 摄影展口哨（收礼人原声）
-    ├── lock_bgm.m4a      # 锁定页 Vienna 剪辑循环 67.8s（首次点按淡入，右下角喇叭全局静音）
+    ├── lock_bgm.m4a      # 锁定页 Vienna 剪辑循环 60.6s，约9s钢琴前奏后进人声（首次点按2.5s缓淡入，右下角喇叭全局静音）
     ├── egg.m4a           # 摄影展彩蛋语音
     ├── egg2.m4a          # 视频厅彩蛋语音一
     ├── egg3.m4a          # 视频厅彩蛋语音二（跑调歌整蛊）
