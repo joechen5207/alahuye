@@ -577,6 +577,29 @@
     .lock-cal-btn { margin-top: 10px; padding: 6px 14px; font-size: 15px; }
     .lock-cal-tip { margin-top: 8px; }
   }
+  /* 主菜单标题层级（2026-12-12 用户要求）：标题是全页最大的字，两行大字排版 */
+  #cover .cover-title {
+    font-size: clamp(42px, 11.5vw, 54px);
+    line-height: 1.28; letter-spacing: 3px;
+    white-space: normal;
+    padding: 18px 10px 16px; margin: 2px 0 22px;
+    border-width: 4px; box-shadow: 6px 6px 0 #2b2620;
+  }
+  #cover .cover-title span { display: block; }
+  /* 下方文案与按钮退一档，衬托标题；按钮可点面积不变 */
+  #cover .lines p { font-size: 22px; }
+  #cover .sub { font-size: 19px; }
+  #cover .px-btn { font-size: 22px; }
+  @media (min-width: 1024px) {
+    #cover .cover-title { font-size: 60px; padding: 22px 12px 20px; }
+    #cover .lines p { font-size: 23px; }
+  }
+  @media (max-height: 700px) {
+    #cover .cover-title { font-size: clamp(34px, 9vw, 42px); padding: 12px 8px 10px; margin-bottom: 14px; }
+    #cover .lines p { font-size: 19px; }
+    #cover .sub { font-size: 17px; }
+    #cover .px-btn { font-size: 20px; }
+  }
 </style>
 </head>
 <body>
@@ -660,7 +683,7 @@
       <rect x="16" y="2" width="4" height="4" fill="#ffe9a8"/>
     </svg>
     <div class="card">
-      <div class="cover-title">愿岁并谢，与长友兮</div>
+      <div class="cover-title"><span>愿岁并谢，</span><span>与长友兮</span></div>
       <div class="date">01.18</div>
       <div class="lines">
         <p>贵的你又不收，</p>
