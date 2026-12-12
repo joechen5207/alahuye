@@ -22,7 +22,8 @@ h5-rebuild/
     ├── sticker.png       # 青蛙表情贴纸（兼 favicon）
     ├── gal1.jpg … gal31.jpg  # 摄影展 31 张照片
     └── fonts/
-        ├── fusion-pixel.woff2     # 缝合像素字体（子集化，标题/UI 中文；OFL 授权见 FusionPixel-OFL.txt）
+        ├── fusion-pixel.woff2     # 缝合像素字体（子集化，UI 中文；OFL 授权见 FusionPixel-OFL.txt）
+        ├── noto-serif-sc-900.woff2 # 思源宋体 900（仅主菜单标题 9 字子集；OFL 授权见 NotoSerifSC-OFL.txt）
         ├── zcool-kuaile.ttf      # 站酷快乐体（贺信正文）
         └── press-start-2p.ttf    # 像素英文字体
 ```

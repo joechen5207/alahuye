@@ -577,10 +577,14 @@
     .lock-cal-btn { margin-top: 10px; padding: 6px 14px; font-size: 15px; }
     .lock-cal-tip { margin-top: 8px; }
   }
+  /* 主菜单标题字体（2026-12-12 用户选 B）：思源宋体 900 压阵，其余 UI 保持像素风 */
+  @font-face { font-family: "Noto Serif SC Title"; src: url("assets/fonts/noto-serif-sc-900.woff2") format("woff2"); font-weight: 900; font-display: swap; }
   /* 主菜单标题层级（2026-12-12 用户要求）：标题是全页最大的字，两行大字排版 */
   #cover .cover-title {
+    font-family: "Noto Serif SC Title", "Songti SC", "STSong", "SimSun", serif;
+    font-weight: 900; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
     font-size: clamp(42px, 11.5vw, 54px);
-    line-height: 1.28; letter-spacing: 3px;
+    line-height: 1.32; letter-spacing: 3px;
     white-space: normal;
     padding: 18px 10px 16px; margin: 2px 0 22px;
     border-width: 4px; box-shadow: 6px 6px 0 #2b2620;
