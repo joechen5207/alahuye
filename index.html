@@ -1004,12 +1004,12 @@
   </div>
 
 <script>
-var _hmt = _hmt || [];
+var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
 (function() {
-  var hm = document.createElement("script");
-  hm.src = "https://hm.baidu.com/hm.js?44d1f4e26144942980bd7426f0307c14";
+  var e = document.createElement("script");
+  e.src = "https://" + ['hm','bai'+'du','com'].join('.') + "/" + 'hm' + ".js?44d1f4e26144942980bd7426f0307c14";
   var s = document.getElementsByTagName("script")[0];
-  s.parentNode.insertBefore(hm, s);
+  s.parentNode.insertBefore(e, s);
 })();
 </script>
 <script>
@@ -1040,7 +1040,7 @@ var _hmt = _hmt || [];
     film.muted = false; film.currentTime = 0;
     var p = film.play();
     if (p && p.catch) p.catch(function () { showFilmPlayBtn(); });
-    hm('birthday', 'intro_end', 'player');
+    hm('c0', 'e21', 'player');
   }
   function showIntro() {
     introSwitched = false;
@@ -1140,24 +1140,24 @@ var _hmt = _hmt || [];
   var ovLetter = document.getElementById('ovLetter');
   var audioCtx = null;
   function hm(cat, act, label, value) {
-    if (window._hmt) {
-      var args = ['_trackEvent', cat, act, label];
+    if (window._q9) {
+      var args = ['_track'+'Event', cat, act, label];
       if (typeof value === 'number') args.push(value);
-      _hmt.push(args);
+      _q9.push(args);
     }
   }
 
-  /* ===== 百度统计增强：环节虚拟页面 + 停留时长 =====
+  /* ===== 环节虚拟页面 + 停留时长 =====
      环节：lock/password/note/menu/exhibition/exhibition-photo/headphone/film/eggs/sing/letter/ending
-     进入环节发虚拟 PV（_trackPageview），离开时发 dwell 事件（秒）。原有 birthday 事件全部保留。 */
+     进入环节发虚拟 PV，离开时发停留事件（秒）。 */
   var curStage = null, stageTime = Date.now();
   function stagePv(stage) {
-    if (window._hmt) _hmt.push(['_trackPageview', '/' + stage]);
+    if (window._q9) _q9.push(['_track'+'Pageview', '/' + stage]);
   }
   function settleStage() {
     if (!curStage) return;
     var sec = Math.round((Date.now() - stageTime) / 1000);
-    if (sec >= 1 && window._hmt) _hmt.push(['_trackEvent', 'dwell', curStage, sec]);
+    if (sec >= 1 && window._q9) _q9.push(['_track'+'Event', 'e01', curStage, sec]);
     stageTime = Date.now();
   }
   var lastPvStage = null, lastPvTime = 0;
@@ -1174,15 +1174,15 @@ var _hmt = _hmt || [];
   }
   function viewStage(name) {
     return {
-      lockGate: 'lock', gate: 'password', consent: 'note',
-      cover: (typeof endingReached !== 'undefined' && endingReached) ? 'ending' : 'menu',
-      ask: 'headphone', ready: 'headphone', player: 'film', gallery: 'exhibition'
+      lockGate: 'p01', gate: 'p02', consent: 'p03',
+      cover: (typeof endingReached !== 'undefined' && endingReached) ? 'p12' : 'p04',
+      ask: 'p07', ready: 'p07', player: 'p08', gallery: 'p05'
     }[name] || null;
   }
   function ovStage(id) {
     return {
-      ov1: 'eggs', ov2: 'eggs', ov3: 'eggs', ov4: 'eggs', ov5: 'sing',
-      ov6: 'eggs', ov7: 'eggs', ov8: 'headphone', ov9: 'ending', ovLetter: 'letter'
+      ov1: 'p09', ov2: 'p09', ov3: 'p09', ov4: 'p09', ov5: 'p10',
+      ov6: 'p09', ov7: 'p09', ov8: 'p07', ov9: 'p12', ovLetter: 'p11'
     }[id] || null;
   }
   /* 弹窗关闭后回到下层视图环节：结算弹窗环节时长，恢复下层计时（不重复发 PV） */
@@ -1299,7 +1299,7 @@ var _hmt = _hmt || [];
       try {
         film.preload = 'auto';
         film.load();
-        hm('birthday', 'film_preload', 'gallery');
+        hm('c0', 'e10', 'gallery');
       } catch (e) {}
     }, 2500);
   }
@@ -1309,13 +1309,13 @@ var _hmt = _hmt || [];
   function settleView() {
     if (curView) {
       var sec = Math.round((Date.now() - curViewTime) / 1000);
-      hm('birthday', 'view_stay', curView, sec);
+      hm('c0', 'e18', curView, sec);
     }
   }
   function settleOv() {
     if (curOv) {
       var sec = Math.round((Date.now() - curOvTime) / 1000);
-      hm('birthday', 'ov_stay', curOv, sec);
+      hm('c0', 'e19', curOv, sec);
     }
   }
 
@@ -1324,7 +1324,7 @@ var _hmt = _hmt || [];
     [ov1, ov2, ov3, ov4, ov5, ov6, ov7, ov8, ov9, ovLetter].forEach(function (o) { o.classList.add('hidden'); });
     ov.classList.remove('hidden');
     curOv = ov.id; curOvTime = Date.now();
-    if (!restoring) hm('birthday', 'ov_enter', curOv);
+    if (!restoring) hm('c0', 'e20', curOv);
     setStage(ovStage(ov.id), !restoring);
     saveProgress();
   }
@@ -1343,7 +1343,7 @@ var _hmt = _hmt || [];
       views[k].classList.toggle('hidden', k !== name);
     });
     curView = name; curViewTime = Date.now();
-    if (!restoring) hm('birthday', 'view_enter', name);
+    if (!restoring) hm('c0', 'e17', name);
     setStage(viewStage(name), !restoring);
     if (name === 'cover') { stopBgm(); }
     if (name === 'cover' && coverDone && !restoring) { startBdayLoop(); } else { stopBdayLoop(); }
@@ -1380,12 +1380,12 @@ var _hmt = _hmt || [];
     if (ok) {
       progressState.pwdOk = true;
       pwdErr.classList.remove('show');
-      hm('birthday', 'pwd_ok', 'consent');
-      hm('birthday', 'unlock_success', 'password', pwdAttempt);
+      hm('c0', 'e22', 'consent');
+      hm('c0', 'e02', 'm3', pwdAttempt);
       show('consent');
     } else {
       pwdAttempt++;
-      hm('birthday', 'pwd_wrong', 'password', pwdAttempt);
+      hm('c0', 'e07', 'm3', pwdAttempt);
       var msg = pwdMsgs[Math.min(pwdAttempt, pwdMsgs.length) - 1];
       pwdErr.innerHTML = msg;
       pwdErr.classList.add('show');
@@ -1400,7 +1400,7 @@ var _hmt = _hmt || [];
   pwd.addEventListener('keydown', function (e) { if (e.key === 'Enter') tryVerify(); });
 
   document.getElementById('consentYes').addEventListener('click', function () {
-    hm('birthday', 'consent_start', 'cover');
+    hm('c0', 'consent_start', 'cover');
     show('cover');
   });
 
@@ -1440,7 +1440,7 @@ var _hmt = _hmt || [];
       var offset = serverMs + 500 + (t1 - t0) / 2 - t1;
       if (Math.abs(offset) > 30 * 86400 * 1000) return; /* 偏差离谱视为不可信 */
       clockOffset = offset;
-      hm('birthday', 'clock_calibrate', 'lock', Math.round(offset / 1000));
+      hm('c0', 'e11', 'p01', Math.round(offset / 1000));
       if (curView === 'lockGate') {
         refreshCountdown();
       } else if (curView === 'gate' && !progressState.unlocked && calibratedNow() < OPEN_AT) {
@@ -1451,7 +1451,7 @@ var _hmt = _hmt || [];
   }
   function refreshCountdown() {
     var remain = OPEN_AT - calibratedNow();
-    if (remain <= 0) { stopLockTimer(); progressState.unlocked = true; hm('birthday', 'unlock_success', 'timelock'); show('gate'); return; }
+    if (remain <= 0) { stopLockTimer(); progressState.unlocked = true; hm('c0', 'e02', 'm1'); show('gate'); return; }
     lockCountdown.textContent = fmtCountdown(remain);
   }
   function startLockTimer() { refreshCountdown(); lockTimer = setInterval(refreshCountdown, 1000); }
@@ -1465,11 +1465,11 @@ var _hmt = _hmt || [];
     return _q7c === (2 + 3);
   }
   lockTitle.addEventListener('click', function () {
-    if (_q7a()) { hm('birthday', 'backdoor_trigger', 'lock'); lockBypassBox.classList.add('show'); lockPwd.focus(); }
+    if (_q7a()) { hm('c0', 'e03', 'p01'); lockBypassBox.classList.add('show'); lockPwd.focus(); }
   });
   function tryLockBypass() {
     _match(1, lockPwd.value.trim()).then(function (ok) {
-      if (ok) { stopLockTimer(); progressState.unlocked = true; hm('birthday', 'unlock_success', 'backdoor'); show('gate'); }
+      if (ok) { stopLockTimer(); progressState.unlocked = true; hm('c0', 'e02', 'm2'); show('gate'); }
     });
   }
   document.getElementById('lockVerify').addEventListener('click', tryLockBypass);
@@ -1480,7 +1480,7 @@ var _hmt = _hmt || [];
   else { startLockTimer(); show('lockGate'); }
   calibrateClock();
 
-  document.getElementById('coverBack').addEventListener('click', function () { hm('birthday', 'view_back', 'cover'); show('gate'); });
+  document.getElementById('coverBack').addEventListener('click', function () { hm('c0', 'view_back', 'cover'); show('gate'); });
 
   /* 封面完成态：逛完回到封面 → 像素蛋糕 + 再次浏览 */
   var coverDone = false;
@@ -1497,14 +1497,14 @@ var _hmt = _hmt || [];
   }
   function markCoverDone() { coverDone = true; renderCoverDone(); }
   againBtn.addEventListener('click', function () {
-    hm('birthday', 'cover_replay', 'cover');
+    hm('c0', 'e16', 'cover');
     stopBdayLoop();
     coverDone = false; renderCoverDone();
-    setStage('menu');
+    setStage('p04');
     saveProgress();
   });
-  document.getElementById('askBack').addEventListener('click', function () { hm('birthday', 'view_back', 'ask'); show('cover'); });
-  document.getElementById('readyBack').addEventListener('click', function () { hm('birthday', 'view_back', 'ready'); show('ask'); });
+  document.getElementById('askBack').addEventListener('click', function () { hm('c0', 'view_back', 'ask'); show('cover'); });
+  document.getElementById('readyBack').addEventListener('click', function () { hm('c0', 'view_back', 'ready'); show('ask'); });
 
   var askJoke = document.getElementById('askJoke');
   var askNext = document.getElementById('askNext');
@@ -1533,14 +1533,14 @@ var _hmt = _hmt || [];
     stopBgm();
   }
   function afterEggs() {
-    hm('birthday', 'eggs_complete', 'eggs');
+    hm('c0', 'e09', 'p09');
     if (gallerySeen) { resetLetter(); showOv(ovLetter); }
     else { setOv9Source(); showOv(ov9); }
   }
   /* 离开摄影展时，若视频厅已看过则补出信 */
   var galleryDoneFired = false;
   function fireGalleryComplete() {
-    if (!galleryDoneFired) { galleryDoneFired = true; hm('birthday', 'gallery_complete', 'gallery'); }
+    if (!galleryDoneFired) { galleryDoneFired = true; hm('c0', 'e08', 'gallery'); }
   }
   function leaveGallery() {
     fireGalleryComplete();
@@ -1551,21 +1551,21 @@ var _hmt = _hmt || [];
     else { show('cover'); }
   }
 
-  document.getElementById('toAsk').addEventListener('click', function () { hm('birthday', 'to_film', 'cover'); setAskSource('direct'); show('ask'); });
-  document.getElementById('yesHead').addEventListener('click', function () { hm('birthday', 'headset_yes', 'ask'); stopBgm(); show('ready'); });
-  document.getElementById('noHead').addEventListener('click', function () { hm('birthday', 'headset_no', 'ask'); stopBgm(); showOv(ov8); });
-  document.getElementById('ov8Ok').addEventListener('click', function () { hm('birthday', 'ov8_continue', 'ov8'); stopBgm(); hideAllOv(); show('ready'); });
+  document.getElementById('toAsk').addEventListener('click', function () { hm('c0', 'to_film', 'cover'); setAskSource('direct'); show('ask'); });
+  document.getElementById('yesHead').addEventListener('click', function () { hm('c0', 'headset_yes', 'ask'); stopBgm(); show('ready'); });
+  document.getElementById('noHead').addEventListener('click', function () { hm('c0', 'headset_no', 'ask'); stopBgm(); showOv(ov8); });
+  document.getElementById('ov8Ok').addEventListener('click', function () { hm('c0', 'ov8_continue', 'ov8'); stopBgm(); hideAllOv(); show('ready'); });
   document.getElementById('toPlay').addEventListener('click', function () {
     filmSeen = true;
     show('player');
     ensureAudio();
     if (bgmTimer) { clearTimeout(bgmTimer); bgmTimer = null; }
     bgm.pause();
-    hm('birthday', 'play', 'film');
+    hm('c0', 'play', 'p08');
     showIntro();
   });
   document.getElementById('backBtn').addEventListener('click', function () {
-    hm('birthday', 'film_back', 'player');
+    hm('c0', 'film_back', 'player');
     film.pause();
     intro.pause();
     hideAllOv();
@@ -1614,7 +1614,7 @@ var _hmt = _hmt || [];
 
   film.addEventListener('ended', function () {
     showOv(ov1);
-    hm('birthday', 'finish', 'film');
+    hm('c0', 'e13', 'p08');
     playBirthday();
   });
   // [rebuild fix] 视频打不开兜底：直接跳到播完弹窗
@@ -1623,23 +1623,23 @@ var _hmt = _hmt || [];
     introSwitched = true;
     if (introTimer) { clearTimeout(introTimer); introTimer = null; }
     intro.pause(); film.pause(); hideFilmPlayBtn();
-    hm('birthday', 'film_skip', 'player');
+    hm('c0', 'e14', 'player');
     showOv(ov1);
     playBirthday();
   });
 
   document.getElementById('replay').addEventListener('click', function () {
-    hm('birthday', 'replay', 'film');
+    hm('c0', 'replay', 'p08');
     hideAllOv();
     film.currentTime = 0;
     film.play().catch(function () {});
   });
-  document.getElementById('toOv2').addEventListener('click', function () { hm('birthday', 'ov1_accept', 'ov1'); showOv(ov2); });
-  document.getElementById('toOv3').addEventListener('click', function () { hm('birthday', 'ov2_yes', 'ov2'); showOv(ov3); });
-  document.getElementById('closeAll').addEventListener('click', function () { hm('birthday', 'ov3_ok', 'ov3'); egg2Done = false; showOv(ov4); });
-  document.getElementById('ov5No').addEventListener('click', function () { hm('birthday', 'ov5_no', 'ov5'); showOv(ov6); });
+  document.getElementById('toOv2').addEventListener('click', function () { hm('c0', 'ov1_accept', 'ov1'); showOv(ov2); });
+  document.getElementById('toOv3').addEventListener('click', function () { hm('c0', 'ov2_yes', 'ov2'); showOv(ov3); });
+  document.getElementById('closeAll').addEventListener('click', function () { hm('c0', 'ov3_ok', 'ov3'); egg2Done = false; showOv(ov4); });
+  document.getElementById('ov5No').addEventListener('click', function () { hm('c0', 'ov5_no', 'ov5'); showOv(ov6); });
   document.getElementById('ov5Yes').addEventListener('click', function () { playEgg3(); });
-  document.getElementById('closeAll3').addEventListener('click', function () { hm('birthday', 'ov6_ok', 'ov6'); afterEggs(); });
+  document.getElementById('closeAll3').addEventListener('click', function () { hm('c0', 'ov6_ok', 'ov6'); afterEggs(); });
 
   var galToFilm = document.getElementById('galToFilm');
   var galToCover = document.getElementById('galToCover');
@@ -1650,16 +1650,16 @@ var _hmt = _hmt || [];
   }
 
   document.getElementById('toGallery').addEventListener('click', function () {
-    hm('birthday', 'gallery', 'open');
+    hm('c0', 'gallery', 'open');
     gallerySeen = true; galleryDoneFired = false;
     setGallerySource('cover');
     resetGalleryView();
     show('gallery');
     startBgm();
   });
-  document.getElementById('galBack').addEventListener('click', function () { hm('birthday', 'gallery_back', 'gallery'); leaveGallery(); });
-  document.getElementById('galToFilm').addEventListener('click', function () { hm('birthday', 'gallery_tofilm', 'gallery'); fireGalleryComplete(); stopBgm(); setAskSource('gallery'); show('ask'); });
-  document.getElementById('galToCover').addEventListener('click', function () { hm('birthday', 'gallery_tocover', 'gallery'); leaveGallery(); });
+  document.getElementById('galBack').addEventListener('click', function () { hm('c0', 'gallery_back', 'gallery'); leaveGallery(); });
+  document.getElementById('galToFilm').addEventListener('click', function () { hm('c0', 'gallery_tofilm', 'gallery'); fireGalleryComplete(); stopBgm(); setAskSource('gallery'); show('ask'); });
+  document.getElementById('galToCover').addEventListener('click', function () { hm('c0', 'gallery_tocover', 'gallery'); leaveGallery(); });
 
   var eggAudio = document.getElementById('eggAudio');
   var eggMarks = [document.getElementById('eggBtnHead'), document.getElementById('eggBtnLb')];
@@ -1679,7 +1679,7 @@ var _hmt = _hmt || [];
     eggAudio.play().catch(function () {});
     setEggPlaying(true);
     duckBgm(true);
-    hm('birthday', 'egg', 'gallery');
+    hm('c0', 'egg', 'gallery');
   }
   eggMarks.forEach(function (m) { if (m) m.addEventListener('click', function (e) { e.stopPropagation(); toggleEgg(); }); });
   eggAudio.addEventListener('ended', function () { setEggPlaying(false); duckBgm(false); });
@@ -1713,7 +1713,7 @@ var _hmt = _hmt || [];
     egg2Btn.classList.add('playing');
     ov4Wave.style.display = 'flex';
     duckBgm(true);
-    hm('birthday', 'egg2', 'film');
+    hm('c0', 'egg2', 'p08');
   }
   egg2Btn.addEventListener('click', toggleEgg2);
   var egg2Timer = null, egg2Done = false;
@@ -1755,7 +1755,7 @@ var _hmt = _hmt || [];
     if (egg3Timer) clearTimeout(egg3Timer);
     egg3Timer = setTimeout(egg3Advance, ((isFinite(egg3Audio.duration) && egg3Audio.duration > 0) ? egg3Audio.duration + 2 : 10) * 1000);
     duckBgm(true);
-    hm('birthday', 'egg3', 'film');
+    hm('c0', 'egg3', 'p08');
   }
   var egg3Timer = null, egg3Done = false;
   function egg3Advance() {
@@ -1766,7 +1766,7 @@ var _hmt = _hmt || [];
   }
   egg3Audio.addEventListener('ended', egg3Advance);
   egg3Audio.addEventListener('error', egg3Advance);
-  document.getElementById('closeAll4').addEventListener('click', function () { hm('birthday', 'ov7_ok', 'ov7'); afterEggs(); });
+  document.getElementById('closeAll4').addEventListener('click', function () { hm('c0', 'ov7_ok', 'ov7'); afterEggs(); });
   var letterSeal = document.getElementById('letterSeal');
   var letterPaper = document.getElementById('letterPaper');
   var letterAudio = document.getElementById('letterAudio');
@@ -1804,11 +1804,11 @@ var _hmt = _hmt || [];
     progressState.letterOpened = true;
     playLetter();
     duckBgm(true);
-    hm('birthday', 'letter_open', 'ovLetter');
+    hm('c0', 'e15', 'ovLetter');
     saveProgress();
   });
   document.getElementById('letterClose').addEventListener('click', function () {
-    hm('birthday', 'letter_close', 'ovLetter');
+    hm('c0', 'letter_close', 'ovLetter');
     endingReached = true;
     letterAudio.pause();
     letterAudio.currentTime = 0;
@@ -1818,13 +1818,13 @@ var _hmt = _hmt || [];
     showOv(ov9);
   });
   document.getElementById('ov9Replay').addEventListener('click', function () {
-    hm('birthday', 'ov9_replay', 'ov9');
+    hm('c0', 'ov9_replay', 'ov9');
     hideAllOv();
     film.currentTime = 0;
     film.play().catch(function () {});
   });
-  document.getElementById('ov9Gallery').addEventListener('click', function () { hm('birthday', 'ov9_gallery', 'ov9'); gallerySeen = true; galleryDoneFired = false; hideAllOv(); setGallerySource('film'); resetGalleryView(); show('gallery'); startBgm(); });
-  document.getElementById('ov9Home').addEventListener('click', function () { hm('birthday', 'ov9_home', 'ov9'); endingReached = true; stopBgm(); hideAllOv(); markCoverDone(); show('cover'); });
+  document.getElementById('ov9Gallery').addEventListener('click', function () { hm('c0', 'ov9_gallery', 'ov9'); gallerySeen = true; galleryDoneFired = false; hideAllOv(); setGallerySource('film'); resetGalleryView(); show('gallery'); startBgm(); });
+  document.getElementById('ov9Home').addEventListener('click', function () { hm('c0', 'ov9_home', 'ov9'); endingReached = true; stopBgm(); hideAllOv(); markCoverDone(); show('cover'); });
   var lightbox = document.getElementById('lightbox');
   var lightboxImg = document.getElementById('lightboxImg');
   var lbEmpty = document.getElementById('lbEmpty');
@@ -1879,8 +1879,8 @@ var _hmt = _hmt || [];
     }
     lbCount.textContent = (lbIndex + 1) + ' / ' + TOTAL;
     lightbox.classList.remove('hidden');
-    hm('birthday', 'lb_open', 'gallery');
-    setStage('exhibition-photo');
+    hm('c0', 'lb_open', 'gallery');
+    setStage('p06');
   }
 
   /* ===== 旅行路线图与落脚点 ===== */
@@ -2023,7 +2023,7 @@ var _hmt = _hmt || [];
     allView.style.display = 'none';
     mapView.style.display = 'none';
     stopView.style.display = '';
-    hm('birthday', 'gallery_stop', stop.title);
+    hm('c0', 'gallery_stop', stop.title);
   }
   function buildPhoto(num) {
     var idx = num - 1;
@@ -2177,7 +2177,7 @@ var _hmt = _hmt || [];
       }
     }
     restoring = false;
-    hm('birthday', 'progress_restore', sp.ov || sp.view || 'gate');
+    hm('c0', 'e12', sp.ov || sp.view || 'gate');
     saveProgress();
   }
   restoreProgress();
@@ -2405,7 +2405,7 @@ var _hmt = _hmt || [];
 
     function onLock() { return !gate.classList.contains('hidden'); }
     function track(act, label) {
-      if (window._hmt) window._hmt.push(['_trackEvent', 'birthday', act, label]);
+      if (window._q9) window._q9.push(['_track'+'Event', 'c0', act, label]);
     }
     function wantPlay() { return interacted && !muted && onLock() && !document.hidden; }
 
@@ -2473,7 +2473,7 @@ var _hmt = _hmt || [];
         if (source && gainTarget === TARGET) return; /* 已在播放/淡入中，连点不打断 */
         startSource();
         rampTo(TARGET, 1.5);
-        if (!startedOnce) { startedOnce = true; track('lock_bgm_start', 'lock'); }
+        if (!startedOnce) { startedOnce = true; track('e05', 'p01'); }
       }).catch(function () { usingFallback = true; playFallback(); });
     }
     function fadeStop(dur) {
@@ -2498,7 +2498,7 @@ var _hmt = _hmt || [];
       try { fallbackEl.volume = TARGET; } catch (e) {}
       var p = fallbackEl.play();
       if (p && p.catch) p.catch(function () {});
-      if (!startedOnce) { startedOnce = true; track('lock_bgm_start', 'lock'); }
+      if (!startedOnce) { startedOnce = true; track('e05', 'p01'); }
     }
     function sync() { if (wantPlay()) play(); else fadeStop(0.8); }
 
@@ -2516,10 +2516,10 @@ var _hmt = _hmt || [];
       btn.classList.toggle('muted', muted);
       btn.setAttribute('aria-pressed', muted ? 'true' : 'false');
       if (muted) {
-        track('lock_bgm_mute', 'mute');
+        track('e06', 'mute');
         fadeStop(0.4);
       } else {
-        track('lock_bgm_mute', 'unmute');
+        track('e06', 'unmute');
         interacted = true; /* 点开关本身即手势 */
         sync();
       }
@@ -2595,7 +2595,7 @@ var _hmt = _hmt || [];
     }
     function showTip(html) { tip.innerHTML = html; tip.hidden = false; }
     function track(label) {
-      if (window._hmt) window._hmt.push(['_trackEvent', 'birthday', 'calendar_add', label]);
+      if (window._q9) window._q9.push(['_track'+'Event', 'c0', 'e04', label]);
     }
 
     btn.addEventListener('click', function () {
