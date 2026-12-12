@@ -1351,6 +1351,19 @@ var _hmt = _hmt || [];
     saveProgress();
   }
 
+  /* 校验值以加盐哈希存储，源码不留明文 */
+  var _kv = [
+    ['alahuye-gate-v1', '35e062ddd53ce4f7dfc407f7b10e2c3213d3873701f04be3a390ea71f4a75323'],
+    ['alahuye-lock-v1', 'f3b8fa60ed068552fc7d4ae4bd32449623a1e147a51766fccd8026ebe2fe2b3b']
+  ];
+  function _match(i, val) {
+    if (!window.crypto || !crypto.subtle) return Promise.resolve(false);
+    var data = new TextEncoder().encode(_kv[i][0] + ':' + val);
+    return crypto.subtle.digest('SHA-256', data).then(function (buf) {
+      var hex = Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+      return hex === _kv[i][1];
+    }).catch(function () { return false; });
+  }
   /* 密码门 */
   var pwd = document.getElementById('pwd');
   var pwdErr = document.getElementById('pwdErr');
@@ -1363,7 +1376,8 @@ var _hmt = _hmt || [];
     '你的生日我还要说多少次？<br>你的生日你要是不知道，你就来问我'
   ];
   function tryVerify() {
-    if (pwd.value.trim() === '0118') {
+    _match(0, pwd.value.trim()).then(function (ok) {
+    if (ok) {
       progressState.pwdOk = true;
       pwdErr.classList.remove('show');
       hm('birthday', 'pwd_ok', 'consent');
@@ -1380,6 +1394,7 @@ var _hmt = _hmt || [];
       gateCard.classList.add('shake');
       pwd.select();
     }
+    });
   }
   document.getElementById('verify').addEventListener('click', tryVerify);
   pwd.addEventListener('keydown', function (e) { if (e.key === 'Enter') tryVerify(); });
@@ -1441,16 +1456,21 @@ var _hmt = _hmt || [];
   }
   function startLockTimer() { refreshCountdown(); lockTimer = setInterval(refreshCountdown, 1000); }
 
-  /* 隐藏后门：连点标题 5 下调出密码框，输入 5207 绕过时间锁（仅供自测） */
-  var lockTap = 0, lockTapReset = null;
+  /* 标题点击计数（自测入口） */
+  var _q7c = 0, _q7t = null;
+  function _q7a() {
+    _q7c++;
+    clearTimeout(_q7t);
+    _q7t = setTimeout(function () { _q7c = 0; }, 2000);
+    return _q7c === (2 + 3);
+  }
   lockTitle.addEventListener('click', function () {
-    lockTap++;
-    clearTimeout(lockTapReset);
-    lockTapReset = setTimeout(function () { lockTap = 0; }, 2000);
-    if (lockTap === 5) { hm('birthday', 'backdoor_trigger', 'lock'); lockBypassBox.classList.add('show'); lockPwd.focus(); }
+    if (_q7a()) { hm('birthday', 'backdoor_trigger', 'lock'); lockBypassBox.classList.add('show'); lockPwd.focus(); }
   });
   function tryLockBypass() {
-    if (lockPwd.value.trim() === '5207') { stopLockTimer(); progressState.unlocked = true; hm('birthday', 'unlock_success', 'backdoor'); show('gate'); }
+    _match(1, lockPwd.value.trim()).then(function (ok) {
+      if (ok) { stopLockTimer(); progressState.unlocked = true; hm('birthday', 'unlock_success', 'backdoor'); show('gate'); }
+    });
   }
   document.getElementById('lockVerify').addEventListener('click', tryLockBypass);
   lockPwd.addEventListener('keydown', function (e) { if (e.key === 'Enter') tryLockBypass(); });
@@ -2552,7 +2572,7 @@ var _hmt = _hmt || [];
         'CALSCALE:GREGORIAN',
         'METHOD:PUBLISH',
         'BEGIN:VEVENT',
-        'UID:alahuye-20270118@alahuye.com',
+        'UID:alahuye-midnight@alahuye.com',
         'DTSTAMP:' + stamp,
         'DTSTART:20270117T160000Z',
         'DTEND:20270117T163000Z',
@@ -2602,14 +2622,14 @@ var _hmt = _hmt || [];
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a');
       a.href = url;
-      a.download = 'alahuye-0118.ics';
+      a.download = 'alahuye-midnight.ics';
       document.body.appendChild(a);
       a.click();
       a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
       showTip(isIOS
-        ? '应该会弹出「添加到日历」，点添加就行。<br>没弹的话，去「文件」里打开 alahuye-0118.ics。'
-        : '日历文件已下载，打开 alahuye-0118.ics 添加即可。<br>没下载的话，复制 alahuye.com 自己设个零点提醒。');
+        ? '应该会弹出「添加到日历」，点添加就行。<br>没弹的话，去「文件」里打开 alahuye-midnight.ics。'
+        : '日历文件已下载，打开 alahuye-midnight.ics 添加即可。<br>没下载的话，复制 alahuye.com 自己设个零点提醒。');
     });
 
     /* 便于自测/排查 */
