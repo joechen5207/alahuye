@@ -594,6 +594,20 @@
     .lock-bgm-btn { bottom: calc(108px + 10px); }
   }
   @keyframes lockCalPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+
+  /* 折叠内屏/矮宽视口（2026-12-13 iPhone Duo 内屏反馈）：主菜单卡片压缩防上下遮挡 */
+  @media (min-width: 700px) and (max-height: 950px) {
+    #cover { justify-content: flex-start; overflow-y: auto; padding-top: calc(14px + env(safe-area-inset-top)); padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+    #cover .card { padding: 22px 30px 18px; margin: auto 0; }
+    #cover .cover-title { font-size: clamp(34px, 6vw, 44px); padding: 12px 10px 10px; margin-bottom: 12px; }
+    #cover .date { margin-bottom: 8px; }
+    #cover .lines { gap: 2px; margin-bottom: 10px; }
+    #cover .lines p { font-size: 18px; line-height: 1.4; }
+    #cover .sub { font-size: 16px; margin-bottom: 12px; }
+    #cover #toGallery { font-size: 22px; padding: 11px 34px; }
+    #cover #toAsk { font-size: 16px; padding: 7px 20px; }
+    .choices.col { gap: 10px; }
+  }
   /* 主菜单标题字体（2026-12-12 用户选 B）：思源宋体 900 压阵，其余 UI 保持像素风 */
   @font-face { font-family: "Noto Serif SC Title"; src: url("assets/fonts/noto-serif-sc-900.woff2") format("woff2"); font-weight: 900; font-display: swap; }
   /* 主菜单标题层级（2026-12-12 用户要求）：标题是全页最大的字，两行大字排版 */
@@ -2627,6 +2641,22 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
 
     /* 便于自测/排查 */
     window.__lockIcs = { build: buildIcs };
+  })();
+
+  /* 相册预缓存：页面空闲时后台逐张预加载 31 张照片，进相册不等待 */
+  (function preloadGallery(){
+    var imgs = Array.prototype.slice.call(document.querySelectorAll('#gallery img[data-src], #gallery img[src]'));
+    var urls = [];
+    imgs.forEach(function(im){ var u = im.getAttribute('data-src') || im.getAttribute('src'); if(u && urls.indexOf(u)<0) urls.push(u); });
+    var i = 0;
+    function next(){
+      if(i >= urls.length) return;
+      var im = new Image();
+      im.onload = im.onerror = function(){ i++; setTimeout(next, 30); };
+      im.src = urls[i];
+    }
+    if('requestIdleCallback' in window) requestIdleCallback(function(){ setTimeout(next, 800); }, {timeout: 3000});
+    else setTimeout(next, 1500);
   })();
 </script>
 </body>
