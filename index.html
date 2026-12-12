@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
+<script>if(location.protocol==="http:"&&location.hostname!=="localhost"){location.replace("https://"+location.host+location.pathname+location.search+location.hash);}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>愿岁并谢，与长友兮</title>
 <meta name="description" content="点开领取法拉利">
@@ -1621,6 +1622,10 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   function tryLockBypass() {
     _match(1, lockPwd.value.trim()).then(function (ok) {
       if (ok) { stopLockTimer(); progressState.unlocked = true; hm('c0', 'e02', 'm2'); show('gate'); }
+      else {
+        lockPwd.classList.remove('shake'); void lockPwd.offsetWidth; lockPwd.classList.add('shake');
+        lockPwd.select();
+      }
     });
   }
   document.getElementById('lockVerify').addEventListener('click', tryLockBypass);
