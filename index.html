@@ -1088,6 +1088,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   var film = document.getElementById('film');
   /* 宽屏用 1080p 高清版，手机用 720p（2026-12-13） */
   (function(){ var f=document.getElementById('film'); if(f && window.innerWidth>=900){ f.src='assets/film_hd.mp4'; } })();
+  document.getElementById('film').addEventListener('playing', function(){ filmSeen = true; });
   var intro = document.getElementById('intro');
   var introBox = document.getElementById('introBox');
   var filmBox = document.getElementById('filmBox');
@@ -1755,6 +1756,8 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     markCoverDone();
     stopBgm();
     [eggAudio, egg2Audio, egg3Audio].forEach(function (a) { if (a) { a.pause(); a.currentTime = 0; } });
+    if (typeof egg2Timer !== 'undefined' && egg2Timer) { clearTimeout(egg2Timer); egg2Timer = null; }
+    if (typeof egg3Timer !== 'undefined' && egg3Timer) { clearTimeout(egg3Timer); egg3Timer = null; }
     if (filmSeen && gallerySeen) { resetLetter(); showOv(ovLetter); }
     else { show('cover'); }
   }
@@ -1764,7 +1767,6 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   document.getElementById('noHead').addEventListener('click', function () { hm('c0', 'headset_no', 'ask'); stopBgm(); showOv(ov8); });
   document.getElementById('ov8Ok').addEventListener('click', function () { hm('c0', 'ov8_continue', 'ov8'); stopBgm(); hideAllOv(); show('ready'); });
   document.getElementById('toPlay').addEventListener('click', function () {
-    filmSeen = true;
     show('player');
     ensureAudio();
     setMusic(null);
@@ -1843,7 +1845,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   if (filmSkip) filmSkip.addEventListener('click', function () {
     /* 兜底不是跳过正片：直接打开视频文件本身，用系统播放器看完再回来 */
     hm('c0', 'e14', 'player');
-    window.open('assets/film.mp4', '_blank');
+    window.open(document.getElementById('film').src, '_blank');
   });
 
   document.getElementById('replay').addEventListener('click', function () {
