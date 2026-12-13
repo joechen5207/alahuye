@@ -2165,6 +2165,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   var galImgs = allSrc.map(function (s) { return { src: s }; });
   var TOTAL = galImgs.length + 1;
   var lbIndex = 0;
+  var lbList = null; /* 当前 lightbox 范围：章内=本章编号数组，查看全部=1..32 */
 
   function applyAnim(dir) {
     lightboxImg.classList.remove('lb-in-r', 'lb-in-l');
@@ -2172,35 +2173,36 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     lightboxImg.classList.add(dir > 0 ? 'lb-in-r' : 'lb-in-l');
   }
   function renderLB(dir) {
-    var isEmpty = lbIndex === galImgs.length;
+    var isEmpty = lbList[lbIndex] === 32;
     if (isEmpty) {
       lightboxImg.style.display = 'none';
       lbEmpty.classList.add('show');
     } else {
       lightboxImg.style.display = 'block';
       lbEmpty.classList.remove('show');
-      lightboxImg.src = galImgs[lbIndex].src;
+      lightboxImg.src = galImgs[lbList[lbIndex] - 1].src;
       applyAnim(dir);
     }
-    lbCount.textContent = (lbIndex + 1) + ' / ' + TOTAL;
+    lbCount.textContent = (lbIndex + 1) + ' / ' + lbList.length;
   }
   function navLB(d) {
-    lbIndex = (lbIndex + d + TOTAL) % TOTAL;
+    lbIndex = (lbIndex + d + lbList.length) % lbList.length;
     renderLB(d);
   }
-  function openLB(i) {
+  function openLB(i, list) {
+    lbList = list || (function () { var a = []; for (var n = 1; n <= 32; n++) a.push(n); return a; })();
     lbIndex = i;
-    var isEmpty = lbIndex === galImgs.length;
+    var isEmpty = lbList[lbIndex] === 32;
     if (isEmpty) {
       lightboxImg.style.display = 'none';
       lbEmpty.classList.add('show');
     } else {
       lightboxImg.style.display = 'block';
       lbEmpty.classList.remove('show');
-      lightboxImg.src = galImgs[lbIndex].src;
+      lightboxImg.src = galImgs[lbList[lbIndex] - 1].src;
       lightboxImg.classList.remove('lb-in-r', 'lb-in-l');
     }
-    lbCount.textContent = (lbIndex + 1) + ' / ' + TOTAL;
+    lbCount.textContent = (lbIndex + 1) + ' / ' + lbList.length;
     lightbox.classList.remove('hidden');
     hm('c0', 'lb_open', 'gallery');
     setStage('p06');
@@ -2262,7 +2264,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     galChapName.textContent = ch.chap + ' · ' + ch.name;
     galTrack.innerHTML = '';
     galStrip.innerHTML = '';
-    ch.imgs.forEach(function (num) {
+    ch.imgs.forEach(function (num, idx) {
       var card = document.createElement('div');
       card.className = 'gal-card';
       var ph = document.createElement('div');
@@ -2272,7 +2274,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       im.src = galImgs[num - 1].src;
       im.alt = '作品';
       ph.appendChild(im);
-      ph.addEventListener('click', function () { openLB(num - 1); });
+      ph.addEventListener('click', function () { openLB(idx, ch.imgs); });
       var count = document.createElement('div');
       count.className = 'gal-count';
       count.textContent = num + ' / 32 · ' + ch.name;
