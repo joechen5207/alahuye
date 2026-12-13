@@ -266,9 +266,15 @@
   .done-text { font-family: "Press Start 2P", monospace; font-size: 17px; line-height: 1.7; color: #ffe9a8; letter-spacing: 1px; text-align: center; max-width: 340px; }
   .again { position: fixed; left: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 6; }
   /* 毛片版：蛋糕完成页入口（祝福下方偏右，与左下角再次浏览分开）+ 全屏播放层 */
-  .maopian-entry { align-self: flex-end; display: flex; flex-direction: column; align-items: center; gap: 5px; margin-top: -8px; }
-  .maopian-shh { font-size: 22px; line-height: 1; }
-  .maopian-quiet { font-family: "ZCOOL KuaiLe", "PingFang SC", sans-serif; font-size: 16px; color: #f7ecd8; letter-spacing: 3px; opacity: .92; }
+  .maopian-entry { align-self: flex-end; margin-top: -12px; margin-right: 2px; transform: rotate(-2deg); opacity: .94; }
+  .maopian-scratch { position: relative; }
+  .maopian-under { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 7px; }
+  .maopian-shh { font-size: 14px; line-height: 1; }
+  .maopian-quiet { font-family: "ZCOOL KuaiLe", "PingFang SC", sans-serif; font-size: 11px; color: #f7ecd8; letter-spacing: 2px; opacity: .92; white-space: nowrap; }
+  #maopianBtn { font-size: 13px; padding: 5px 11px; border-width: 2px; box-shadow: 2px 2px 0 #2b2620; }
+  #maopianBtn:disabled { cursor: default; }
+  #maopianCanvas { position: absolute; inset: 0; width: 100%; height: 100%; border: 2px solid #2b2620; box-shadow: 3px 3px 0 rgba(17,21,31,.75); touch-action: none; cursor: pointer; transition: opacity .35s ease; -webkit-tap-highlight-color: transparent; }
+  #maopianCanvas.gone { opacity: 0; pointer-events: none; }
   #ovMaopian { z-index: 30; background: rgba(10,12,20,.94); flex-direction: column; gap: 16px; }
   #ovMaopian video { width: min(94vw, 960px); max-height: 76dvh; background: #000; border: 4px solid #2b2620; box-shadow: 8px 8px 0 #11151f; }
   .maopian-title { font-family: "ZCOOL KuaiLe", "PingFang SC", sans-serif; font-size: 26px; color: #ffe9a8; letter-spacing: 6px; }
@@ -1079,9 +1085,14 @@
       </svg>
       <div class="done-text">¡Feliz cumpleaños,<br>mi queridísimo amigo!</div>
       <div class="maopian-entry">
-        <div class="maopian-shh" aria-hidden="true">🤫</div>
-        <div class="maopian-quiet">悄悄欣赏</div>
-        <button id="maopianBtn" class="px-btn">毛片版</button>
+        <div class="maopian-scratch" id="maopianScratch">
+          <div class="maopian-under">
+            <div class="maopian-shh" aria-hidden="true">🤫</div>
+            <div class="maopian-quiet">悄悄欣赏</div>
+            <button id="maopianBtn" class="px-btn" disabled>毛片版</button>
+          </div>
+          <canvas id="maopianCanvas" role="button" tabindex="0" aria-label="刮一刮"></canvas>
+        </div>
       </div>
     </div>
     <button id="againBtn" class="px-btn again" style="display:none">再次浏览</button>
@@ -2653,6 +2664,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     progressState.unlocked = false; progressState.pwdOk = false;
     /* 完成状态一并清零：回锁后若再合法解锁，必须是全新一轮，
        不许带着上一轮的双厅/五章/蛋糕/已拆信封直接出信或变蛋糕 */
+    resetMaopianScratch();
     coverDone = false; renderCoverDone();
     filmSeen = false; gallerySeen = false; galleryDoneFired = false;
     endingReached = false;
@@ -2716,6 +2728,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     coverDecos.forEach(function (d) { d.style.display = coverDone ? 'none' : ''; });
     cakeDone.style.display = coverDone ? '' : 'none';
     againBtn.style.display = coverDone ? '' : 'none';
+    if (coverDone) requestAnimationFrame(initMaopianScratch);
   }
   function markCoverDone() { coverDone = true; renderCoverDone(); }
   againBtn.addEventListener('click', function () {
@@ -2733,6 +2746,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     resetLetter();
     if (typeof resetFilmSkip === 'function') resetFilmSkip(); /* 兜底状态一并重置 */
     try { localStorage.removeItem(PROGRESS_KEY); } catch (e) {}
+    resetMaopianScratch();
     coverDone = false; renderCoverDone();
     /* 清导航栈：不然新一轮按系统返回会一路退回上一轮的信/蛋糕/彩蛋快照。
        历史条目删不掉，但 popstate 只认 navStack，重置为当前一帧即拦在根部。 */
@@ -2756,7 +2770,107 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     ovMaopian.classList.add('hidden');
     if (coverDone && curView === 'cover') startBdayLoop();
   }
-  document.getElementById('maopianBtn').addEventListener('click', function () {
+  /* 毛片版刮刮乐：涂层刮开约45%才完全显示，刮开前按钮不可点 */
+  var maopianBtn = document.getElementById('maopianBtn');
+  var maopianCanvas = document.getElementById('maopianCanvas');
+  var maopianRevealed = false, maopianTouched = false, maopianScratching = false;
+  var maopianLast = null, maopianCheckAt = 0;
+  function drawMaopianCoating() {
+    var wrap = document.getElementById('maopianScratch');
+    var r = wrap.getBoundingClientRect();
+    if (r.width < 10 || r.height < 10) return false;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    maopianCanvas.width = Math.round(r.width * dpr);
+    maopianCanvas.height = Math.round(r.height * dpr);
+    var ctx = maopianCanvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#aeb4bd';
+    ctx.fillRect(0, 0, r.width, r.height);
+    for (var i = 0; i < 260; i++) {
+      ctx.fillStyle = Math.random() < .5 ? 'rgba(255,255,255,.35)' : 'rgba(70,76,86,.30)';
+      ctx.fillRect(Math.random() * r.width, Math.random() * r.height, 3, 3);
+    }
+    ctx.fillStyle = '#454b54';
+    ctx.font = '11px "ZCOOL KuaiLe", "PingFang SC", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('刮一刮', r.width / 2, r.height / 2);
+    return true;
+  }
+  function initMaopianScratch() {
+    if (maopianRevealed || maopianTouched) return;
+    drawMaopianCoating();
+  }
+  function resetMaopianScratch() {
+    maopianRevealed = false; maopianTouched = false; maopianScratching = false; maopianLast = null;
+    maopianBtn.disabled = true;
+    maopianCanvas.classList.remove('gone');
+    maopianCanvas.style.display = '';
+  }
+  function revealMaopian() {
+    if (maopianRevealed) return;
+    maopianRevealed = true;
+    maopianCanvas.classList.add('gone');
+    maopianBtn.disabled = false;
+    setTimeout(function () { if (maopianRevealed) maopianCanvas.style.display = 'none'; }, 400);
+  }
+  function maopianClearedRatio() {
+    try {
+      var ctx = maopianCanvas.getContext('2d');
+      var data = ctx.getImageData(0, 0, maopianCanvas.width, maopianCanvas.height).data;
+      var clear = 0, total = 0;
+      for (var i = 3; i < data.length; i += 64) { total++; if (data[i] < 128) clear++; }
+      return total ? clear / total : 0;
+    } catch (e) { return 0; }
+  }
+  function scratchMaopianAt(e) {
+    var r = maopianCanvas.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var x = (e.clientX - r.left) * (maopianCanvas.width / dpr) / r.width;
+    var y = (e.clientY - r.top) * (maopianCanvas.height / dpr) / r.height;
+    var ctx = maopianCanvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.lineWidth = 24; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    if (maopianLast) ctx.moveTo(maopianLast.x, maopianLast.y); else ctx.moveTo(x, y);
+    ctx.lineTo(x + .01, y + .01);
+    ctx.stroke();
+    maopianLast = { x: x, y: y };
+    var now = Date.now();
+    if (now - maopianCheckAt > 160) {
+      maopianCheckAt = now;
+      if (maopianClearedRatio() > .45) revealMaopian();
+    }
+  }
+  maopianCanvas.addEventListener('pointerdown', function (e) {
+    if (maopianRevealed) return;
+    e.preventDefault();
+    if (!maopianCanvas.width) drawMaopianCoating();
+    maopianTouched = true; maopianScratching = true; maopianLast = null;
+    try { maopianCanvas.setPointerCapture(e.pointerId); } catch (err) {}
+    scratchMaopianAt(e);
+  });
+  maopianCanvas.addEventListener('pointermove', function (e) {
+    if (!maopianScratching || maopianRevealed) return;
+    e.preventDefault();
+    scratchMaopianAt(e);
+  });
+  function endMaopianScratch() {
+    if (!maopianScratching) return;
+    maopianScratching = false; maopianLast = null;
+    if (!maopianRevealed && maopianClearedRatio() > .45) revealMaopian();
+  }
+  maopianCanvas.addEventListener('pointerup', endMaopianScratch);
+  maopianCanvas.addEventListener('pointercancel', endMaopianScratch);
+  maopianCanvas.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); revealMaopian(); }
+  });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { if (!maopianTouched && !maopianRevealed && coverDone) drawMaopianCoating(); });
+  }
+  maopianBtn.addEventListener('click', function () {
+    if (!maopianRevealed) return;
     hm('c0', 'maopian_open', 'cover');
     stopBdayLoop();
     ovMaopian.classList.remove('hidden');
