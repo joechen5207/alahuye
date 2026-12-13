@@ -354,6 +354,7 @@
     line-height:1;cursor:pointer;z-index:5;-webkit-tap-highlight-color:transparent}
   .film-skip{display:none;margin:10px auto 0;background:none;border:none;color:rgba(255,255,255,.65);
     font-size:13px;text-decoration:underline;cursor:pointer;padding:8px 12px}
+  .film-skip.show{display:block}
   /* 自定义主片控件：总时长固定显示 01:18（01.18 生日），进度按 78 秒标尺映射 */
   .film-controls{position:absolute;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:center;gap:8px;
     padding:18px 10px 8px;background:linear-gradient(transparent,rgba(0,0,0,.72));color:#fff;
@@ -431,7 +432,6 @@
     .photo img, .gal-grid img { transition: transform .15s ease, box-shadow .15s ease; }
     .photo img:hover, .gal-grid img:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 #11151f; }
     .film-skip:hover { color: #fff; }
-    .film-skip.show { display: block; }
     .film-play-btn:hover { background: rgba(226,85,63,.75); }
     .letter-seal:hover .letter-hint { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 #2b2620; }
     button:focus-visible, input:focus-visible { outline: 3px solid #ffe9a8; outline-offset: 2px; }
@@ -1231,6 +1231,13 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   var introTimer = null, introSwitched = true;
   function switchToFilm() {
     if (introSwitched) return;
+    /* 已离开 player（片头中途返回）：绝不在后台播主片 */
+    if (typeof curView === 'undefined' || curView !== 'player') {
+      introSwitched = true;
+      if (introTimer) { clearTimeout(introTimer); introTimer = null; }
+      intro.pause(); film.pause();
+      return;
+    }
     introSwitched = true;
     if (introTimer) { clearTimeout(introTimer); introTimer = null; }
     introBox.classList.add('off');
@@ -1941,7 +1948,9 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   }
   function leaveGallery() {
     fireGalleryComplete();
-    markCoverDone();
+    /* 只有两厅都完成才变蛋糕；只逛展览就返回，回正常菜单 */
+    if (filmSeen && gallerySeen) markCoverDone();
+    else { coverDone = false; renderCoverDone(); }
     stopBgm();
     [eggAudio, egg2Audio, egg3Audio].forEach(function (a) { if (a) { a.pause(); a.currentTime = 0; } });
     setEggPlaying(false); duckBgm(false);
@@ -2084,6 +2093,8 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   });
   document.getElementById('backBtn').addEventListener('click', function () {
     hm('c0', 'film_back', 'player');
+    if (introTimer) { clearTimeout(introTimer); introTimer = null; }
+    introSwitched = true;
     film.pause();
     intro.pause();
     hideAllOv();
@@ -2145,6 +2156,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   var filmSkip = document.getElementById('filmSkip');
   /* 兜底入口默认隐藏：视频报错或长时间无进度才出现，避免误触跳过正片 */
   var filmStallTimer = null;
+  var filmSkipOpened = false;
   function armFilmSkipWatch() {
     if (filmStallTimer) clearTimeout(filmStallTimer);
     filmStallTimer = setTimeout(function () {
@@ -2153,24 +2165,38 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   }
   if (film) {
     film.addEventListener('error', function () { filmSkip.classList.add('show'); });
-    film.addEventListener('playing', function () { filmSkip.classList.remove('show'); if (filmStallTimer) clearTimeout(filmStallTimer); });
+    film.addEventListener('playing', function () { filmSkip.classList.remove('show'); filmSkipOpened = false; filmSkip.textContent = '视频播不了？点这里直接打开视频'; if (filmStallTimer) clearTimeout(filmStallTimer); });
     film.addEventListener('waiting', armFilmSkipWatch);
   }
   if (filmSkip) filmSkip.addEventListener('click', function () {
-    /* 兜底不是跳过正片：直接打开视频文件本身，用系统播放器看完再回来 */
-    hm('c0', 'e14', 'player');
-    window.open(document.getElementById('film').src, '_blank');
+    if (!filmSkipOpened) {
+      /* 兜底不是跳过正片：直接打开视频文件本身，用系统播放器看完再回来 */
+      hm('c0', 'e14', 'player');
+      filmSkipOpened = true;
+      window.open(document.getElementById('film').src, '_blank');
+      filmSkip.textContent = '看完了，继续 ▸';
+      filmSkip.classList.add('show');
+      return;
+    }
+    /* 外部看完回来点继续：置 filmSeen，走正常片尾彩蛋链，不卡死在 player */
+    filmSeen = true;
+    filmSkip.classList.remove('show');
+    film.pause();
+    showOv(ov1);
+    hm('c0', 'e13', 'p08');
+    playBirthday();
   });
 
   document.getElementById('replay').addEventListener('click', function () {
     hm('c0', 'replay', 'p08');
+    stopBdayLoop();
     hideAllOv();
     film.currentTime = 0;
     film.play().catch(function () {});
   });
   document.getElementById('toOv2').addEventListener('click', function () { hm('c0', 'ov1_accept', 'ov1'); showOv(ov2); });
   document.getElementById('toOv3').addEventListener('click', function () { hm('c0', 'ov2_yes', 'ov2'); showOv(ov3); });
-  document.getElementById('closeAll').addEventListener('click', function () { hm('c0', 'ov3_ok', 'ov3'); egg2Done = false; showOv(ov4); playEgg2(true); });
+  document.getElementById('closeAll').addEventListener('click', function () { hm('c0', 'ov3_ok', 'ov3'); stopBdayLoop(); egg2Done = false; showOv(ov4); playEgg2(true); });
   document.getElementById('ov5No').addEventListener('click', function () { hm('c0', 'ov5_no', 'ov5'); showOv(ov6); });
   document.getElementById('ov5Yes').addEventListener('click', function () { playEgg3(); });
   document.getElementById('closeAll3').addEventListener('click', function () { hm('c0', 'ov6_ok', 'ov6'); afterEggs(); });
@@ -2364,6 +2390,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   });
   document.getElementById('ov9Replay').addEventListener('click', function () {
     hm('c0', 'ov9_replay', 'ov9');
+    stopBdayLoop();
     hideAllOv();
     film.currentTime = 0;
     film.play().catch(function () {});
