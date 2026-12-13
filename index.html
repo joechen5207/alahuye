@@ -626,6 +626,9 @@
     border-width: 4px; box-shadow: 6px 6px 0 #2b2620;
   }
   #cover .cover-title span { display: block; }
+  /* 两行错开排版（2026-12-13 用户要求）：去掉逗号后不居中对齐，上行偏左、下行偏右 */
+  #cover .cover-title span:first-child { transform: translateX(-0.45em); }
+  #cover .cover-title span:last-child { transform: translateX(0.45em); }
   /* 下方文案与按钮退一档，衬托标题；按钮可点面积不变 */
   #cover .lines p { font-size: 22px; }
   #cover .sub { font-size: 19px; }
