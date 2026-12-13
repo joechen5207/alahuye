@@ -668,11 +668,11 @@
     .choices.col { gap: 10px; }
   }
 
-  #globalMute{position:fixed;top:calc(14px + env(safe-area-inset-top));left:14px;z-index:60;width:38px;height:38px;border:3px solid #f7ecd8;background:rgba(0,0,0,.45);color:#fff;font-size:17px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  #globalMute{position:fixed;top:calc(14px + env(safe-area-inset-top));right:14px;z-index:60;width:38px;height:38px;border:3px solid #f7ecd8;background:rgba(0,0,0,.45);color:#fff;font-size:17px;display:flex;align-items:center;justify-content:center;cursor:pointer}
 </style>
 </head>
 <body>
-<button id="globalMute" aria-label="背景音乐静音">♪</button>
+<button id="globalMute" aria-label="背景音乐开关" title="背景音乐">♪</button>
   <div id="entryGate"><button class="px-btn primary entry-btn" type="button">ENTER</button></div>
 
   <!-- 视图 0：密码门 -->
@@ -1832,6 +1832,8 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   }
 
   film.addEventListener('ended', function () {
+    if (document.fullscreenElement) { document.exitFullscreen().catch(function(){}); }
+    if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
     showOv(ov1);
     hm('c0', 'e13', 'p08');
     playBirthday();
