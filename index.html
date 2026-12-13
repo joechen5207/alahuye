@@ -1980,8 +1980,24 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
         if (coverDone) startBdayLoop(); else { stopBdayLoop(); setMusic('age'); }
       }
       if (snap.view === 'gallery' && snap.gal) {
+        /* 同一展览子页内返回（如系统返回关灯箱）：galShowOnly 会把
+           #gallery 滚动清零，先存后恢复，不许把人甩回顶部 */
+        var galEl2 = document.getElementById('gallery');
+        var galTrack2 = document.getElementById('galTrack');
+        var curGal = null;
+        ['galHome', 'galChapter', 'galAll', 'gal32'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el && el.style.display !== 'none') curGal = id;
+        });
+        var keepScroll = (curGal === snap.gal);
+        var savedTop = galEl2 ? galEl2.scrollTop : 0;
+        var savedLeft = galTrack2 ? galTrack2.scrollLeft : 0;
         if (snap.gal === 'galHome') galShowHome();
         else galShowOnly(document.getElementById(snap.gal));
+        if (keepScroll) {
+          if (galEl2) galEl2.scrollTop = savedTop;
+          if (galTrack2) galTrack2.scrollLeft = savedLeft;
+        }
       }
       /* 离开 ov4/ov5/ov1：停语音/生日歌并清定时器，不许在下一页继续响 */
       if (curOv === 'ov4' && snap.ov !== 'ov4') {
@@ -2036,6 +2052,12 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       return;
     }
     var target = navStack[navStack.length - 2];
+    if (target.view !== 'lockGate' && typeof isTimeLocked === 'function' && isTimeLocked()) {
+      /* 未到零点（且非后台放行）：系统返回不许回 gate/consent/菜单绕过时间锁 */
+      try { history.pushState({ h5nav: navStack.length }, ''); } catch (e) {}
+      if (curView !== 'lockGate') { show('lockGate'); startLockTimer(); }
+      return;
+    }
     if (target.view === 'lockGate' && progressState.unlocked) {
       /* 已解锁后返回锁定页会被倒计时立刻弹回密码门，等于死循环：直接拦住 */
       try { history.pushState({ h5nav: navStack.length }, ''); } catch (e) {}
@@ -2196,7 +2218,11 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   ];
   function tryVerify() {
     _match(0, pwd.value.trim()).then(function (ok) {
-    if (ok) {
+    if (ok && isTimeLocked()) {
+      /* 校时后未到零点：密码对也不进菜单，回锁定页等（后台放行除外） */
+      pwdErr.classList.remove('show');
+      show('lockGate'); startLockTimer();
+    } else if (ok) {
       progressState.pwdOk = true;
       pwdErr.classList.remove('show');
       hm('c0', 'e22', 'consent');
@@ -2219,12 +2245,17 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   pwd.addEventListener('keydown', function (e) { if (e.key === 'Enter') tryVerify(); });
 
   document.getElementById('consentYes').addEventListener('click', function () {
+    if (isTimeLocked()) { show('lockGate'); startLockTimer(); return; }
     hm('c0', 'consent_start', 'cover');
     show('cover');
   });
 
   /* ===== 时间锁：2027-01-18 00:00:00（北京时间）准时解锁 ===== */
   var OPEN_AT = new Date('2027-01-18T00:00:00+08:00').getTime();
+  /* 只有后台密码放行才置真；progressState.unlocked 会被 saveProgress
+     在进 gate 时自动置真，不能拿它判时间锁 */
+  var lockBypassed = false;
+  function isTimeLocked() { return !lockBypassed && calibratedNow() < OPEN_AT; }
   var lockTimer = null;
   var lockTitle = document.getElementById('lockTitle');
   var lockCountdown = document.getElementById('lockCountdown');
@@ -2262,8 +2293,9 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       hm('c0', 'e11', 'p01', Math.round(offset / 1000));
       if (curView === 'lockGate') {
         refreshCountdown();
-      } else if (curView === 'gate' && !progressState.unlocked && calibratedNow() < OPEN_AT) {
-        /* 设备时钟偏快导致提前放行：校准后未到点，回到锁定页 */
+      } else if (curView && isTimeLocked()) {
+        /* 设备时钟偏快导致提前放行：校准后未到点，不管已走到
+           gate/consent/菜单哪一步都回到锁定页，不许抢跑绕锁 */
         show('lockGate'); startLockTimer();
       }
     }).catch(function () {});
@@ -2273,7 +2305,10 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (remain <= 0) { stopLockTimer(); progressState.unlocked = true; hm('c0', 'e02', 'm1'); show('gate'); return; }
     lockCountdown.textContent = fmtCountdown(remain);
   }
-  function startLockTimer() { refreshCountdown(); lockTimer = setInterval(refreshCountdown, 1000); }
+  function startLockTimer() {
+    stopLockTimer(); refreshCountdown();
+    if (isTimeLocked()) lockTimer = setInterval(refreshCountdown, 1000);
+  }
 
   /* 标题点击计数（自测入口） */
   var _q7c = 0, _q7t = null;
@@ -2288,7 +2323,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   });
   function tryLockBypass() {
     _match(1, lockPwd.value.trim()).then(function (ok) {
-      if (ok) { stopLockTimer(); progressState.unlocked = true; hm('c0', 'e02', 'm2'); show('gate'); }
+      if (ok) { stopLockTimer(); lockBypassed = true; progressState.unlocked = true; hm('c0', 'e02', 'm2'); show('gate'); }
       else {
         lockPwd.classList.remove('shake'); void lockPwd.offsetWidth; lockPwd.classList.add('shake');
         lockPwd.select();
@@ -2459,6 +2494,15 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       updateMuteVisibility();
       startPlayer();
     }
+    /* play() 被拒：后台时多半是切后台暂停打断的，不许 finish 推进到 player，
+       冻结报幕等回前台续播；前台被拒才直接进片头不卡死 */
+    function onVoicePlayReject() {
+      if (document.hidden) {
+        if (window.__pauseVoiceIntro) window.__pauseVoiceIntro();
+        return;
+      }
+      finish();
+    }
     function R(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); }
     function draw(now) {
       if (done) return;
@@ -2548,7 +2592,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       try { var mp2 = voiceMonkey.play(); if (mp2 && mp2.catch) mp2.catch(function () {}); } catch (e) {}
       introVoice.muted = false;
       var rp = introVoice.play();
-      if (rp && rp.catch) rp.catch(finish); /* 续播被拒不卡死，直接进片头 */
+      if (rp && rp.catch) rp.catch(onVoicePlayReject); /* 续播被拒：后台冻结，前台进片头 */
     };
     try { voiceMonkey.currentTime = 0; var mp = voiceMonkey.play(); if (mp && mp.catch) mp.catch(function () {}); } catch (e) {}
     introVoice.muted = false;
@@ -2558,7 +2602,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     introVoice.onerror = finish;
     try { introVoice.currentTime = 0; } catch (e) {}
     var p = introVoice.play();
-    if (p && p.catch) p.catch(finish);
+    if (p && p.catch) p.catch(onVoicePlayReject);
     raf = requestAnimationFrame(draw);
   }
   document.getElementById('toPlay').addEventListener('click', function () {
@@ -2890,7 +2934,16 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     egg3Audio.currentTime = 0;
     egg3Done = false;
     var p3 = egg3Audio.play();
-    if (p3 && p3.catch) p3.catch(function () { egg3Advance(); });
+    if (p3 && p3.catch) p3.catch(function () {
+      /* 后台被拒多半是切后台暂停打断：不推进到 ov7，
+         复位回是/否选择等回前台重选；前台被拒才推进不卡死 */
+      if (document.hidden) {
+        if (egg3Timer) { clearTimeout(egg3Timer); egg3Timer = null; }
+        egg3Done = false; resetOv5(); duckBgm(false);
+        return;
+      }
+      egg3Advance();
+    });
     // [rebuild fix] 语音卡住/静音循环时超时自动推进
     if (egg3Timer) clearTimeout(egg3Timer);
     egg3Timer = setTimeout(egg3Advance, ((isFinite(egg3Audio.duration) && egg3Audio.duration > 0) ? egg3Audio.duration + 2 : 10) * 1000);
@@ -3280,7 +3333,13 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       } else if (curView === 'player' && !curOv && !introSwitched && filmBox.classList.contains('off')) {
         intro.muted = false;
         var ip = intro.play();
-        if (ip && ip.catch) ip.catch(function () { if (introPlayBtn) introPlayBtn.style.display = ''; });
+        /* 切后台时清了 introTimer，回前台续播必须重武装，
+           不能只指望 'playing' 事件（微信里续播未必再触发） */
+        armIntroTimer();
+        if (ip && ip.then) ip.then(function () { armIntroTimer(); }).catch(function () {
+          if (introTimer) { clearTimeout(introTimer); introTimer = null; }
+          if (introPlayBtn) introPlayBtn.style.display = '';
+        });
       }
     }
   });
