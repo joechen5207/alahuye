@@ -1376,6 +1376,9 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   function armIntroTimer() {
     if (introTimer) { clearTimeout(introTimer); introTimer = null; }
     if (introSwitched) return;
+    /* 暂停待播（如返回恢复后等点 ▶）不武装：否则没点播也会超时跳过小视频；
+       真正播起来时 'playing' 事件会按剩余时长武装 */
+    if (intro.paused) return;
     var remain = (isFinite(intro.duration) && intro.duration > 0)
       ? Math.max(0, intro.duration - (intro.currentTime || 0)) : 10;
     introTimer = setTimeout(switchToFilm, (remain + 2) * 1000);
@@ -1413,6 +1416,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     try { intro.volume = 1; intro.removeAttribute('muted'); } catch (e) {}
     intro.muted = false;
     var p = intro.play();
+    armIntroTimer(); /* 已发起播放才武装，覆盖首帧前卡顿；被拦截下面清掉 */
     if (p && p.catch) p.catch(function () {
       /* 报幕后自动播放可能被拦截：停在小视频等点按，绝不跳过小视频直进主片 */
       if (introTimer) { clearTimeout(introTimer); introTimer = null; }
@@ -1426,7 +1430,11 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     try { intro.volume = 1; intro.removeAttribute('muted'); } catch (e) {}
     intro.muted = false;
     var p = intro.play();
-    if (p && p.catch) p.catch(function () { introPlayBtn.style.display = ''; });
+    armIntroTimer(); /* 点播后才武装超时切换 */
+    if (p && p.catch) p.catch(function () {
+      if (introTimer) { clearTimeout(introTimer); introTimer = null; }
+      introPlayBtn.style.display = '';
+    });
   });
   intro.addEventListener('playing', function () {
     if (typeof voiceIntroActive !== 'undefined' && voiceIntroActive) { try { intro.pause(); intro.muted = true; intro.volume = 0; } catch (e) {} return; }
@@ -1834,23 +1842,42 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   /* ===== 主片预缓存：进菜单（cover）阶段就开始后台缓冲，进视频页直接播 =====
      锁定页不下大文件；菜单起下，展厅入口兜底再触发；只做一次。
      已在播/已播过/正在下载绝不 load() 重启，免得清掉进度或缓冲。 */
-  var filmPreloadDone = false, filmPreloadTimer = null;
+  var filmPreloadDone = false, filmPreloadTimer = null, filmPreloadLoads = 0;
   function scheduleFilmPreload(delay) {
     if (filmPreloadDone || filmPreloadTimer) return;
     if (typeof filmSeen !== 'undefined' && filmSeen) return;
-    filmPreloadTimer = setTimeout(function () {
-      filmPreloadTimer = null;
-      if (filmPreloadDone) return;
-      if (!film.paused || film.currentTime > 0.1 || film.readyState >= 3 || film.networkState === 2) {
-        filmPreloadDone = true; return;
-      }
+    filmPreloadTimer = setTimeout(filmPreloadAttempt, (typeof delay === 'number') ? delay : 2500);
+  }
+  function filmPreloadAttempt() {
+    filmPreloadTimer = null;
+    if (filmPreloadDone) return;
+    if (typeof filmSeen !== 'undefined' && filmSeen) { filmPreloadDone = true; return; }
+    /* 已在播/已播过：绝不打扰，预缓存使命结束 */
+    if (!film.paused || film.currentTime > 0.1) { filmPreloadDone = true; return; }
+    if (film.error || film.networkState === 3) { filmPreloadDone = true; return; }
+    /* 慢网守卫：networkState===2（还在下 metadata）/ readyState>=3（只下了一点）
+       都不算预缓存完成——旧逻辑在此标记完成，preload 停在 metadata，
+       主片根本没继续下。先升 preload=auto 让它继续下全片。 */
+    try { film.preload = 'auto'; } catch (e) {}
+    var dur = (isFinite(film.duration) && film.duration > 0) ? film.duration : 0;
+    var bufferedEnd = 0;
+    try { if (film.buffered && film.buffered.length) bufferedEnd = film.buffered.end(film.buffered.length - 1); } catch (e) {}
+    if (dur && bufferedEnd >= dur - 0.5) { filmPreloadDone = true; return; }
+    if (film.networkState === 2) {
+      /* 正在下载：preload 已升 auto，不 load() 重启、不标记完成，稍后复查 */
+      filmPreloadTimer = setTimeout(filmPreloadAttempt, 4000);
+      return;
+    }
+    /* 空闲/被浏览器挂起（metadata 下完就停）：load() 在 preload=auto 下继续下全片；
+       限制重启次数，避免弱网下反复 load() 清缓冲打转 */
+    if (filmPreloadLoads < 2) {
+      filmPreloadLoads++;
+      try { film.load(); hm('c0', 'e10', 'cover'); } catch (e) {}
+      filmPreloadTimer = setTimeout(filmPreloadAttempt, 4000);
+    } else {
+      /* 已重启两次仍挂起：保持 preload=auto 等进 player 时自然续下，不再打转 */
       filmPreloadDone = true;
-      try {
-        film.preload = 'auto';
-        film.load();
-        hm('c0', 'e10', 'cover');
-      } catch (e) {}
-    }, (typeof delay === 'number') ? delay : 2500);
+    }
   }
 
   var curView = null, curViewTime = Date.now();
@@ -1941,10 +1968,11 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
             showFilmPlayBtn();
           } else {
             /* 小视频阶段：离开时置的 introSwitched=true 必须重置，
-               并按剩余时长重武装定时器，否则 ended/超时都不切主片、卡死在片头 */
+               否则 ended 不切主片、卡死在片头；定时器等点播后再武装 */
             introSwitched = false;
             if (introPlayBtn) introPlayBtn.style.display = '';
-            armIntroTimer();
+            /* 暂停待播：不启动超时定时器，等用户点 ▶ 播起来后由 playing 武装 */
+            if (introTimer) { clearTimeout(introTimer); introTimer = null; }
           }
         }
       } else if (snap.view === 'cover' && typeof coverDone !== 'undefined' && coverDone !== !!snap.coverDone) {
@@ -2307,6 +2335,14 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (typeof resetFilmSkip === 'function') resetFilmSkip(); /* 兜底状态一并重置 */
     try { localStorage.removeItem(PROGRESS_KEY); } catch (e) {}
     coverDone = false; renderCoverDone();
+    /* 清导航栈：不然新一轮按系统返回会一路退回上一轮的信/蛋糕/彩蛋快照。
+       历史条目删不掉，但 popstate 只认 navStack，重置为当前一帧即拦在根部。 */
+    if (navPushTimer) { clearTimeout(navPushTimer); navPushTimer = null; }
+    navStack = [navSnapshot()];
+    var galEl0 = document.getElementById('gallery');
+    if (galEl0) galEl0.scrollTop = 0;
+    if (typeof galTrack !== 'undefined' && galTrack) galTrack.scrollLeft = 0;
+    scheduleFilmPreload(600);
     setMusic('age');
     setStage('p04');
     saveProgress();
@@ -2961,6 +2997,19 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   var TOTAL = galImgs.length + 1;
   var lbIndex = 0;
   var lbList = null; /* 当前 lightbox 范围：章内=本章编号数组，查看全部=1..32 */
+  /* 连点穿透守卫：打开/关闭/滑动翻页后的合成 click 与第二下连点
+     不许穿透到灯箱按钮或底下的相册。捕获阶段吞掉窗口内的 click。 */
+  var lbSuppressClickUntil = 0;
+  document.addEventListener('click', function (e) {
+    if (Date.now() < lbSuppressClickUntil) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  function closeLB() {
+    stopEgg28();
+    lightbox.classList.add('hidden');
+    lbSuppressClickUntil = Date.now() + 350;
+    resumeViewStage();
+    navPushSoon();
+  }
 
   function applyAnim(dir) {
     lightboxImg.classList.remove('lb-in-r', 'lb-in-l');
@@ -3001,6 +3050,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     lbCount.textContent = (lbIndex + 1) + ' / ' + lbList.length;
     syncEgg28Button();
     lightbox.classList.remove('hidden');
+    lbSuppressClickUntil = Date.now() + 350; /* 打开照片的那下连点的第二下不许关灯箱/误触按钮 */
     hm('c0', 'lb_open', 'gallery');
     setStage('p06');
     navPushSoon();
@@ -3030,6 +3080,10 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
 
   function galShowOnly(el) {
     [galHome, galChapter, galAll, gal32].forEach(function (v) { v.style.display = (v === el) ? '' : 'none'; });
+    /* 滚动重置：#gallery 是滚动容器，不重置会带着上一子页/上一轮的 scrollTop
+       进地图/全部/章节，一进来就停在半截甚至底部出口按钮处 */
+    var galEl = document.getElementById('gallery');
+    if (galEl) galEl.scrollTop = 0;
     navPushSoon();
   }
   function galSeenCount() { return Object.keys(galSeenChapters).length; }
@@ -3154,13 +3208,18 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   document.getElementById('galAllBack').addEventListener('click', galShowHome);
   document.getElementById('gal32Back').addEventListener('click', galShowHome);
 
-  function resetGalleryView() { galShowHome(); }
+  function resetGalleryView() {
+    galShowHome();
+    var galEl = document.getElementById('gallery');
+    if (galEl) galEl.scrollTop = 0;
+    if (galTrack) galTrack.scrollLeft = 0;
+  }
 
   document.getElementById('lbPrev').addEventListener('click', function (e) { e.stopPropagation(); navLB(-1); });
   document.getElementById('lbNext').addEventListener('click', function (e) { e.stopPropagation(); navLB(1); });
 
   lightbox.addEventListener('click', function (e) {
-    if (!e.target.closest('img') && !e.target.closest('.lb-nav') && !e.target.closest('.lb-empty') && !e.target.closest('.egg-wrap--lb')) { stopEgg28(); lightbox.classList.add('hidden'); resumeViewStage(); navPushSoon(); }
+    if (!e.target.closest('img') && !e.target.closest('.lb-nav') && !e.target.closest('.lb-empty') && !e.target.closest('.egg-wrap--lb')) closeLB();
   });
 
   var touchX = null;
@@ -3168,8 +3227,12 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   lightbox.addEventListener('touchend', function (e) {
     if (touchX === null) return;
     var dx = e.changedTouches[0].clientX - touchX;
-    if (dx < -60) navLB(1);
-    else if (dx > 60) navLB(-1);
+    if (dx < -60 || dx > 60) {
+      navLB(dx < 0 ? 1 : -1);
+      /* 滑动后浏览器还会补发一个合成 click：落在背景会关灯箱、
+         落在 ‹/›/彩蛋上会再触发一次——吞掉它，只算滑动这一下 */
+      lbSuppressClickUntil = Date.now() + 500;
+    }
     touchX = null;
   }, { passive: true });
 
@@ -3177,7 +3240,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (lightbox.classList.contains('hidden')) return;
     if (e.key === 'ArrowLeft') navLB(-1);
     else if (e.key === 'ArrowRight') navLB(1);
-    else if (e.key === 'Escape') { stopEgg28(); lightbox.classList.add('hidden'); resumeViewStage(); navPushSoon(); }
+    else if (e.key === 'Escape') closeLB();
   });
 
   document.addEventListener('visibilitychange', function () {
@@ -3198,11 +3261,14 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       if (curOv === 'ov4') egg2Done = false;
       if (curOv === 'ov5') { egg3Done = false; resetOv5(); }
       setEggPlaying(false); setEgg28Playing(false); duckBgm(false);
+      stopBdayLoop(); /* 合成生日歌也要停，不许切后台还在响 */
       settleView(); settleOv(); settleStage();
       curViewTime = Date.now();
       if (curOv) curOvTime = Date.now();
     } else {
-      /* 回前台：报幕续播；清唱/小视频尝试续播，失败给手动按钮不卡死 */
+      /* 回前台：蛋糕完成页的生日歌循环恢复（ov1 的单次生日歌不重播） */
+      if (coverDone && curView === 'cover' && !curOv) startBdayLoop();
+      /* 报幕续播；清唱/小视频尝试续播，失败给手动按钮不卡死 */
       if (voiceIntroActive && window.__resumeVoiceIntro) window.__resumeVoiceIntro();
       else if (curOv === 'ovLetter' && letterPaper.style.display !== 'none' &&
                letterAudio.currentTime > 0 && !letterAudio.ended) {
