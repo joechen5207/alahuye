@@ -1134,7 +1134,7 @@
     <button id="galBack" class="back" aria-label="返回">‹</button>
     <div class="gal-head">
       <div class="gal-title">HIS SHOTS</div>
-      <span class="egg-hint">👉</span><button id="eggBtnHead" class="egg-mark egg-mark--head" aria-label="彩蛋">!</button>
+      <span class="egg-hint" id="eggHintHead">👉</span><button id="eggBtnHead" class="egg-mark egg-mark--head" aria-label="彩蛋">!</button>
     </div>
     <div class="map-hint">请随机选择您的目的地</div>
     <div id="galHome" class="gal-map-wrap">
@@ -3070,6 +3070,16 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     return null;
   }
   var eggBtnHead = document.getElementById('eggBtnHead');
+  var eggHintHead = document.getElementById('eggHintHead');
+  /* 标题彩蛋：完整播完一次后手指+感叹号一起消失，本次会话（内存标记，刷新重开恢复）不再出现；
+     中途停播/切后台/播放失败不算听完，保留入口可重试 */
+  var eggHeadDone = false;
+  function hideEggHead() {
+    if (eggHeadDone) return;
+    eggHeadDone = true;
+    if (eggHintHead) eggHintHead.style.display = 'none';
+    if (eggBtnHead) { eggBtnHead.style.display = 'none'; eggBtnHead.disabled = true; eggBtnHead.setAttribute('aria-hidden', 'true'); }
+  }
   var eggBtnLb = document.getElementById('eggBtnLb');
   var eggWrapLb = document.getElementById('eggWrapLb');
   function setEggPlaying(on) {
@@ -3103,6 +3113,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (!showEgg) stopEgg28();
   }
   function toggleEgg() {
+    if (eggHeadDone) return;
     ensureAudio();
     stopEgg28();
     if (!eggAudio.paused) {
@@ -3147,7 +3158,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   }
   if (eggBtnHead) eggBtnHead.addEventListener('click', function (e) { e.stopPropagation(); toggleEgg(); });
   if (eggBtnLb) eggBtnLb.addEventListener('click', function (e) { e.stopPropagation(); toggleEgg28(); });
-  eggAudio.addEventListener('ended', function () { setEggPlaying(false); duckBgm(false); });
+  eggAudio.addEventListener('ended', function () { setEggPlaying(false); duckBgm(false); hideEggHead(); });
   eggAudio.addEventListener('error', function () { setEggPlaying(false); duckBgm(false); });
   egg28Audio.addEventListener('ended', function () { setEgg28Playing(false); duckBgm(false); });
   egg28Audio.addEventListener('error', function () { setEgg28Playing(false); duckBgm(false); });
