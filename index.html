@@ -668,6 +668,20 @@
     .choices.col { gap: 10px; }
   }
 
+  /* 折叠内屏宽屏矮高（~4:3，2026-12-13 iPhone Duo 内屏反馈）：置于主菜单规则之后压缩卡片，两按钮完整露出 */
+  @media (min-width: 700px) and (max-height: 1100px) and (min-aspect-ratio: 1/1) {
+    #cover { justify-content: flex-start; overflow-y: auto; padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+    #cover .card { margin: auto 0; padding: 18px 28px 16px; max-height: calc(100dvh - 24px); overflow-y: auto; }
+    #cover .cover-title { font-size: clamp(36px, 5.2vw, 44px); line-height: 1.25; padding: 10px 10px 8px; margin: 0 0 10px; }
+    #cover .date { font-size: 12px; margin-bottom: 6px; }
+    #cover .lines { gap: 2px; margin-bottom: 8px; }
+    #cover .lines p { font-size: 18px; line-height: 1.35; }
+    #cover .sub { font-size: 16px; margin-bottom: 10px; }
+    #cover .choices.col { gap: 10px; }
+    #cover #toGallery { font-size: 23px; padding: 11px 36px; }
+    #cover #toAsk { font-size: 16px; padding: 7px 22px; }
+  }
+
   #globalMute{position:fixed;top:calc(14px + env(safe-area-inset-top));right:14px;z-index:60;width:38px;height:38px;border:3px solid #f7ecd8;background:rgba(0,0,0,.45);color:#fff;font-size:17px;display:flex;align-items:center;justify-content:center;cursor:pointer}
 
   #lockBgmBtn{display:none!important}
