@@ -355,6 +355,12 @@
   .film-skip{display:none;margin:10px auto 0;background:none;border:none;color:rgba(255,255,255,.65);
     font-size:13px;text-decoration:underline;cursor:pointer;padding:8px 12px}
   .film-skip.show{display:block}
+  .film-loading{position:absolute;inset:0;z-index:4;display:none;align-items:center;justify-content:center;
+    gap:10px;color:#f7ecd8;font-size:14px;letter-spacing:2px;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+  .film-loading.show{display:flex}
+  .film-loading i{width:18px;height:18px;border-radius:50%;border:3px solid rgba(247,236,216,.35);
+    border-top-color:#f7ecd8;animation:filmSpin .8s linear infinite}
+  @keyframes filmSpin{to{transform:rotate(360deg)}}
   /* 自定义主片控件：总时长固定显示 01:18（01.18 生日），进度按 78 秒标尺映射 */
   .film-controls{position:absolute;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:center;gap:8px;
     padding:18px 10px 8px;background:linear-gradient(transparent,rgba(0,0,0,.72));color:#fff;
@@ -962,6 +968,7 @@
       <div id="filmBox" class="pv-box off">
         <video id="film" src="assets/film.mp4" playsinline webkit-playsinline x5-playsinline preload="metadata" poster="assets/poster.jpg" muted></video>
         <button id="filmPlayBtn" class="film-play-btn" type="button" aria-label="播放" style="display:none">▶</button>
+        <div id="filmLoading" class="film-loading" aria-hidden="true"><i></i>加载中…</div>
         <div class="film-controls" id="filmControls">
           <button class="film-ctl-btn" id="filmToggle" type="button" aria-label="播放/暂停">▶</button>
           <span class="film-time"><span id="filmCur">00:00</span> / 01:18</span>
@@ -1171,6 +1178,7 @@
           <p class="letter-end">最后<br>生日快乐🎂</p>
         </div>
         <div class="row">
+          <button id="letterRetry" class="px-btn" style="display:none">再听一次清唱</button>
           <button id="letterClose" class="px-btn primary">看完了</button>
         </div>
       </div>
@@ -1714,6 +1722,114 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     }
   }
 
+  /* 静音按钮只在有背景乐的普通视图出现；弹窗/贺信/报幕/播放/展览一律隐藏，
+     免得看信时点了没反应以为按钮坏了 */
+  function updateMuteVisibility() {
+    var gm = document.getElementById('globalMute');
+    if (!gm) return;
+    var hide = curView === 'player' || curView === 'gallery' || !!curOv ||
+      (typeof voiceIntroActive !== 'undefined' && voiceIntroActive);
+    gm.style.display = hide ? 'none' : 'flex';
+  }
+
+  /* ===== 系统返回键：pushState 记导航栈，popstate 回上一级视图而非退出 H5 =====
+     快照 = 视图 + 弹窗 + 展览子页 + 灯箱 + 报幕 + 蛋糕完成态；
+     同一 tick 内的多次切换合并成一条（如 hideAllOv 紧跟 show）。 */
+  var navStack = [], navRestoring = false, navPushTimer = null;
+  function navSnapshot() {
+    var gal = null;
+    ['galHome', 'galChapter', 'galAll', 'gal32'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el && el.style.display !== 'none') gal = id;
+    });
+    var lb = document.getElementById('lightbox');
+    return {
+      view: curView, ov: curOv, gal: gal,
+      lb: !!(lb && !lb.classList.contains('hidden')),
+      voice: (typeof voiceIntroActive !== 'undefined' && !!voiceIntroActive),
+      coverDone: (typeof coverDone !== 'undefined' && !!coverDone)
+    };
+  }
+  function navPushSoon() {
+    if (navRestoring) return;
+    if (navPushTimer) clearTimeout(navPushTimer);
+    navPushTimer = setTimeout(function () {
+      navPushTimer = null;
+      if (navRestoring) return;
+      var snap = navSnapshot();
+      var last = navStack[navStack.length - 1];
+      if (last && JSON.stringify(last) === JSON.stringify(snap)) return;
+      /* 报幕快照被后续视图取代：返回时直接回 ready，不多按一次 */
+      if (last && last.voice && !snap.voice) navStack[navStack.length - 1] = snap;
+      else navStack.push(snap);
+      try { history.pushState({ h5nav: navStack.length }, ''); } catch (e) {}
+    }, 0);
+  }
+  function navRestore(snap) {
+    navRestoring = true;
+    try {
+      if (typeof voiceIntroActive !== 'undefined' && voiceIntroActive && !snap.voice) {
+        if (window.__abortVoiceIntro) window.__abortVoiceIntro();
+      }
+      var lb = document.getElementById('lightbox');
+      if (lb) lb.classList.toggle('hidden', !snap.lb);
+      if (snap.view && snap.view !== curView) {
+        if (curView === 'player') {
+          if (introTimer) { clearTimeout(introTimer); introTimer = null; }
+          introSwitched = true;
+        }
+        if (curView === 'gallery') {
+          [eggAudio, egg2Audio, egg3Audio].forEach(function (a) { if (a) { a.pause(); a.currentTime = 0; } });
+          setEggPlaying(false); duckBgm(false);
+        }
+        if (typeof coverDone !== 'undefined' && snap.view === 'cover') {
+          coverDone = !!snap.coverDone; renderCoverDone();
+        }
+        show(snap.view);
+        if (snap.view === 'player') {
+          /* 返回播放页时视频处于暂停，给大播放按钮手动续播 */
+          if (!filmBox.classList.contains('off')) showFilmPlayBtn();
+          else if (introPlayBtn) introPlayBtn.style.display = '';
+        }
+      } else if (snap.view === 'cover' && typeof coverDone !== 'undefined' && coverDone !== !!snap.coverDone) {
+        coverDone = !!snap.coverDone; renderCoverDone();
+        if (coverDone) startBdayLoop(); else { stopBdayLoop(); setMusic('age'); }
+      }
+      if (snap.view === 'gallery' && snap.gal) {
+        if (snap.gal === 'galHome') galShowHome();
+        else galShowOnly(document.getElementById(snap.gal));
+      }
+      if (snap.ov) {
+        if (curOv !== snap.ov) {
+          if (curOv === 'ovLetter') { try { letterAudio.pause(); } catch (e) {} duckBgm(false); }
+          showOv(document.getElementById(snap.ov));
+        }
+      } else if (curOv) {
+        if (curOv === 'ovLetter') { try { letterAudio.pause(); } catch (e) {} duckBgm(false); }
+        hideAllOv();
+      }
+    } finally {
+      navRestoring = false;
+      updateMuteVisibility();
+    }
+  }
+  window.addEventListener('popstate', function () {
+    if (navPushTimer) { clearTimeout(navPushTimer); navPushTimer = null; }
+    if (navStack.length <= 1) {
+      /* 已在根视图：拦住返回键留在页面内，退出走微信右上角关闭 */
+      try { history.pushState({ h5nav: navStack.length }, ''); } catch (e) {}
+      return;
+    }
+    var target = navStack[navStack.length - 2];
+    if (target.view === 'lockGate' && progressState.unlocked) {
+      /* 已解锁后返回锁定页会被倒计时立刻弹回密码门，等于死循环：直接拦住 */
+      try { history.pushState({ h5nav: navStack.length }, ''); } catch (e) {}
+      return;
+    }
+    navStack.pop();
+    navRestore(target);
+  });
+
   function showOv(ov) {
     settleOv();
     [ov1, ov2, ov3, ov4, ov5, ov6, ov7, ov8, ov9, ovLetter].forEach(function (o) { o.classList.add('hidden'); });
@@ -1722,7 +1838,9 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (!restoring) hm('c0', 'e20', curOv);
     setStage(ovStage(ov.id), !restoring);
     setMusic(null); /* 弹窗阶段（彩蛋/贺信/结尾）无背景乐 */
+    updateMuteVisibility();
     saveProgress();
+    navPushSoon();
   }
   function hideAllOv() {
     settleOv();
@@ -1730,7 +1848,9 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     curOv = null;
     resumeViewStage();
     setMusic(musicForView(curView));
+    updateMuteVisibility();
     saveProgress();
+    navPushSoon();
   }
 
   function show(name) {
@@ -1740,7 +1860,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       views[k].classList.toggle('hidden', k !== name);
     });
     curView = name; curViewTime = Date.now();
-    var gm=document.getElementById('globalMute'); if(gm) gm.style.display=(name==='player'||name==='gallery')?'none':'flex';
+    updateMuteVisibility();
     if (!restoring) hm('c0', 'e17', name);
     setStage(viewStage(name), !restoring);
     musicDucked = false; /* 切视图清除语音避让状态 */
@@ -1748,6 +1868,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (name === 'cover' && coverDone && !restoring) { startBdayLoop(); } else { stopBdayLoop(); }
     if (name === 'gallery') scheduleFilmPreload();
     saveProgress();
+    navPushSoon();
   }
 
   /* 校验值以加盐哈希存储，源码不留明文 */
@@ -1902,10 +2023,22 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   againBtn.addEventListener('click', function () {
     hm('c0', 'e16', 'cover');
     stopBdayLoop();
+    /* 再次浏览 = 全新一轮：双厅/五章/地图问号/信全部重置，
+       否则第二次进任一厅退出就出信、地图一进去就是灰的 */
+    filmSeen = false; gallerySeen = false; galleryDoneFired = false;
+    endingReached = false; egg2Done = false; egg3Done = false;
+    galSeenChapters = {};
+    galMap.classList.remove('dim');
+    var qPin = galMap.querySelector('.gal-pin.q');
+    if (qPin) qPin.remove();
+    galMap.querySelectorAll('.gal-pin[data-ch]').forEach(function (pin) { pin.classList.remove('done'); });
+    resetLetter();
+    try { localStorage.removeItem(PROGRESS_KEY); } catch (e) {}
     coverDone = false; renderCoverDone();
     setMusic('age');
     setStage('p04');
     saveProgress();
+    navPushSoon();
   });
   document.getElementById('askBack').addEventListener('click', function () { hm('c0', 'view_back', 'ask'); show('cover'); });
   document.getElementById('readyBack').addEventListener('click', function () { hm('c0', 'view_back', 'ready'); show('ask'); });
@@ -1932,6 +2065,8 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     progressState.letterOpened = false;
     letterSeal.style.display = '';
     letterPaper.style.display = 'none';
+    var lrb = document.getElementById('letterRetry');
+    if (lrb) lrb.style.display = 'none';
     letterAudio.pause();
     letterAudio.currentTime = 0;
     stopBgm();
@@ -2011,6 +2146,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       try { voiceMonkey.pause(); } catch (e) {}
       voiceIntroEl.classList.add('hidden');
       releaseHardStopMusic();
+      updateMuteVisibility();
       startPlayer();
     }
     function R(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); }
@@ -2066,6 +2202,22 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     }
     voiceIntroEl.classList.remove('hidden');
     voiceIntroActive = true;
+    updateMuteVisibility();
+    navPushSoon();
+    /* 系统返回键中止报幕：停声停猴回 ready，不进 player */
+    window.__abortVoiceIntro = function () {
+      if (done) return; done = true;
+      voiceIntroActive = false;
+      if (raf) cancelAnimationFrame(raf);
+      if (timer) clearTimeout(timer);
+      introVoice.onended = null; introVoice.onerror = null;
+      try { introVoice.pause(); introVoice.muted = true; introVoice.currentTime = 0; } catch (e) {}
+      try { voiceMonkey.pause(); } catch (e) {}
+      voiceIntroEl.classList.add('hidden');
+      releaseHardStopMusic();
+      setMusic(musicForView(curView));
+      updateMuteVisibility();
+    };
     try { voiceMonkey.currentTime = 0; var mp = voiceMonkey.play(); if (mp && mp.catch) mp.catch(function () {}); } catch (e) {}
     introVoice.muted = false;
     hardStopMusic();
@@ -2154,19 +2306,37 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   });
   // [rebuild fix] 视频打不开兜底：直接跳到播完弹窗
   var filmSkip = document.getElementById('filmSkip');
-  /* 兜底入口默认隐藏：视频报错或长时间无进度才出现，避免误触跳过正片 */
-  var filmStallTimer = null;
+  var filmLoading = document.getElementById('filmLoading');
+  /* 兜底入口默认隐藏：主片加载不出/中途卡顿/报错才出现，避免误触跳过正片。
+     看门狗每秒查进度：非暂停却不动 = 卡住，先亮「加载中」，持续 6 秒亮兜底。 */
   var filmSkipOpened = false;
-  function armFilmSkipWatch() {
-    if (filmStallTimer) clearTimeout(filmStallTimer);
-    filmStallTimer = setTimeout(function () {
-      if (film && film.currentTime < 0.5 && !film.ended) filmSkip.classList.add('show');
-    }, 12000);
+  var filmWatchLastTime = -1, filmStallSecs = 0;
+  function filmLoadingShow(on) { if (filmLoading) filmLoading.classList.toggle('show', !!on); }
+  function filmWatchTick() {
+    if (!film || curView !== 'player' || filmBox.classList.contains('off') || film.ended) {
+      filmLoadingShow(false); filmStallSecs = 0; filmWatchLastTime = -1; return;
+    }
+    if (film.error || film.networkState === 3) { /* NETWORK_NO_SOURCE：源加载失败 */
+      filmLoadingShow(false); filmSkip.classList.add('show'); return;
+    }
+    if (film.paused) { filmLoadingShow(false); filmStallSecs = 0; filmWatchLastTime = film.currentTime; return; }
+    if (film.currentTime > filmWatchLastTime + 0.05) {
+      filmWatchLastTime = film.currentTime; filmStallSecs = 0; filmLoadingShow(false);
+      if (!filmSkipOpened) filmSkip.classList.remove('show');
+      return;
+    }
+    filmWatchLastTime = film.currentTime;
+    filmStallSecs++;
+    filmLoadingShow(true);
+    if (filmStallSecs >= 6) filmSkip.classList.add('show');
   }
+  setInterval(filmWatchTick, 1000);
   if (film) {
-    film.addEventListener('error', function () { filmSkip.classList.add('show'); });
-    film.addEventListener('playing', function () { filmSkip.classList.remove('show'); filmSkipOpened = false; filmSkip.textContent = '视频播不了？点这里直接打开视频'; if (filmStallTimer) clearTimeout(filmStallTimer); });
-    film.addEventListener('waiting', armFilmSkipWatch);
+    film.addEventListener('error', function () { filmLoadingShow(false); filmSkip.classList.add('show'); });
+    film.addEventListener('waiting', function () { if (curView === 'player' && !filmBox.classList.contains('off')) filmLoadingShow(true); });
+    film.addEventListener('stalled', function () { if (curView === 'player' && !filmBox.classList.contains('off') && !film.paused) filmLoadingShow(true); });
+    film.addEventListener('playing', function () { filmLoadingShow(false); filmStallSecs = 0; filmSkip.classList.remove('show'); filmSkipOpened = false; filmSkip.textContent = '视频播不了？点这里直接打开视频'; });
+    film.addEventListener('ended', function () { filmLoadingShow(false); });
   }
   if (filmSkip) filmSkip.addEventListener('click', function () {
     if (!filmSkipOpened) {
@@ -2236,13 +2406,18 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       return;
     }
     eggAudio.currentTime = 0;
-    eggAudio.play().catch(function () {});
     setEggPlaying(true);
     duckBgm(true);
+    var ep = eggAudio.play();
+    if (ep && ep.catch) ep.catch(function () {
+      /* 播放被拒/加载失败：按钮和 BGM 立刻恢复，不留假 playing 状态 */
+      setEggPlaying(false); duckBgm(false);
+    });
     hm('c0', 'egg', 'gallery');
   }
   eggMarks.forEach(function (m) { if (m) m.addEventListener('click', function (e) { e.stopPropagation(); toggleEgg(); }); });
   eggAudio.addEventListener('ended', function () { setEggPlaying(false); duckBgm(false); });
+  eggAudio.addEventListener('error', function () { setEggPlaying(false); duckBgm(false); });
 
   var egg2Audio = document.getElementById('egg2Audio');
   var egg2Btn = document.getElementById('egg2Btn');
@@ -2367,8 +2542,27 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     } else {
       try { letterAudio.volume = LETTER_GAIN; } catch (e) {}
     }
-    letterAudio.play().catch(function () {});
+    var lp = letterAudio.play();
+    if (lp && lp.catch) lp.catch(function () {
+      /* 清唱起播失败：露出重试按钮可重触发，不让信封白开 */
+      var rb = document.getElementById('letterRetry');
+      if (rb) rb.style.display = '';
+      duckBgm(false);
+    });
   }
+  letterAudio.addEventListener('playing', function () {
+    var rb = document.getElementById('letterRetry');
+    if (rb) rb.style.display = 'none';
+  });
+  letterAudio.addEventListener('error', function () {
+    var rb = document.getElementById('letterRetry');
+    if (rb && letterPaper.style.display !== 'none') rb.style.display = '';
+    duckBgm(false);
+  });
+  document.getElementById('letterRetry').addEventListener('click', function () {
+    duckBgm(true);
+    playLetter();
+  });
   letterSeal.addEventListener('click', function () {
     letterSeal.style.display = 'none';
     letterPaper.style.display = '';
@@ -2447,6 +2641,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     lightbox.classList.remove('hidden');
     hm('c0', 'lb_open', 'gallery');
     setStage('p06');
+    navPushSoon();
   }
 
   /* ===== 摄影展新版：地图选章 + 暗房显影 + 胶片条 ===== */
@@ -2473,6 +2668,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
 
   function galShowOnly(el) {
     [galHome, galChapter, galAll, gal32].forEach(function (v) { v.style.display = (v === el) ? '' : 'none'; });
+    navPushSoon();
   }
   function galSeenCount() { return Object.keys(galSeenChapters).length; }
 
@@ -2586,6 +2782,9 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   });
   galAllBtn.addEventListener('click', function () {
     hm('c0', 'gallery_all', 'gallery');
+    /* 查看全部 = 五章都看过了：标记章节，回地图时问号照样出现，
+       不让认真看全图的人反而没彩蛋 */
+    GAL_CHAPTERS.forEach(function (_, i) { galSeenChapters[i] = true; });
     galRenderAll();
     galShowOnly(galAll);
   });
@@ -2599,7 +2798,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   document.getElementById('lbNext').addEventListener('click', function (e) { e.stopPropagation(); navLB(1); });
 
   lightbox.addEventListener('click', function (e) {
-    if (!e.target.closest('img') && !e.target.closest('.lb-nav') && !e.target.closest('.lb-empty') && !e.target.closest('.egg-wrap--lb')) { lightbox.classList.add('hidden'); resumeViewStage(); }
+    if (!e.target.closest('img') && !e.target.closest('.lb-nav') && !e.target.closest('.lb-empty') && !e.target.closest('.egg-wrap--lb')) { lightbox.classList.add('hidden'); resumeViewStage(); navPushSoon(); }
   });
 
   var touchX = null;
@@ -2616,7 +2815,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (lightbox.classList.contains('hidden')) return;
     if (e.key === 'ArrowLeft') navLB(-1);
     else if (e.key === 'ArrowRight') navLB(1);
-    else if (e.key === 'Escape') { lightbox.classList.add('hidden'); resumeViewStage(); }
+    else if (e.key === 'Escape') { lightbox.classList.add('hidden'); resumeViewStage(); navPushSoon(); }
   });
 
   document.addEventListener('visibilitychange', function () {
@@ -2957,15 +3156,15 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       if (isWeChat) {
         track('wechat');
-        var copied = false;
+        var fallbackTip = function () {
+          showTip('微信里加不了日历。<br>点右上角「…」在浏览器打开，再点一次「零点提醒我」；<br>或者长按复制 alahuye.com，自己设个 1 月 18 日零点的提醒。');
+        };
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(PAGE_URL).then(function () {
             showTip('微信里加不了日历，链接已复制。<br>点右上角「…」在浏览器打开，再点一次「零点提醒我」；<br>或者自己设个 1 月 18 日零点的提醒。');
-          }).catch(function () {});
-          copied = true;
-        }
-        if (!copied) {
-          showTip('微信里加不了日历。<br>点右上角「…」在浏览器打开，再点一次「零点提醒我」；<br>或者长按复制 alahuye.com，自己设个 1 月 18 日零点的提醒。');
+          }).catch(fallbackTip);
+        } else {
+          fallbackTip();
         }
         return;
       }
