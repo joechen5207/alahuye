@@ -1372,6 +1372,14 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   // 片头期间：主片容器隐藏、暂停、静音；片头播完才切主片
   // [rebuild fix] ended 不触发/解码失败时超时兜底强制切换，避免主片黑屏
   var introTimer = null, introSwitched = true;
+  /* 按小视频剩余时长重武装超时切换（恢复/续播/卡顿后都用剩余量，不从头算） */
+  function armIntroTimer() {
+    if (introTimer) { clearTimeout(introTimer); introTimer = null; }
+    if (introSwitched) return;
+    var remain = (isFinite(intro.duration) && intro.duration > 0)
+      ? Math.max(0, intro.duration - (intro.currentTime || 0)) : 10;
+    introTimer = setTimeout(switchToFilm, (remain + 2) * 1000);
+  }
   function switchToFilm() {
     if (introSwitched) return;
     /* 已离开 player（片头中途返回）：绝不在后台播主片 */
@@ -1383,6 +1391,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     }
     introSwitched = true;
     if (introTimer) { clearTimeout(introTimer); introTimer = null; }
+    if (typeof resetFilmSkip === 'function') resetFilmSkip(); /* 跨阶段清兜底残留 */
     introBox.classList.add('off');
     intro.pause();
     filmBox.classList.remove('off');
@@ -1393,17 +1402,13 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   }
   function showIntro() {
     introSwitched = false;
+    if (typeof resetFilmSkip === 'function') resetFilmSkip();
     filmBox.classList.add('off');
     introBox.classList.remove('off');
     film.pause(); film.muted = true; film.currentTime = 0;
     intro.currentTime = 0;
-    if (introTimer) clearTimeout(introTimer);
-    var arm = function () {
-      if (introTimer) clearTimeout(introTimer);
-      var d = (isFinite(intro.duration) && intro.duration > 0) ? intro.duration : 10;
-      introTimer = setTimeout(switchToFilm, (d + 2) * 1000);
-    };
-    arm();
+    armIntroTimer();
+    var arm = function () { armIntroTimer(); };
     intro.addEventListener('loadedmetadata', arm, { once: true });
     try { intro.volume = 1; intro.removeAttribute('muted'); } catch (e) {}
     intro.muted = false;
@@ -1426,13 +1431,14 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   intro.addEventListener('playing', function () {
     if (typeof voiceIntroActive !== 'undefined' && voiceIntroActive) { try { intro.pause(); intro.muted = true; intro.volume = 0; } catch (e) {} return; }
     if (introPlayBtn) introPlayBtn.style.display = 'none';
-    if (!introSwitched && !introTimer) {
-      var d = (isFinite(intro.duration) && intro.duration > 0) ? intro.duration : 10;
-      introTimer = setTimeout(switchToFilm, (d + 2) * 1000);
-    }
+    if (!introSwitched) armIntroTimer(); /* 续播/卡顿恢复后按剩余时长重武装 */
   });
   intro.addEventListener('ended', switchToFilm);
-  intro.addEventListener('error', switchToFilm);
+  intro.addEventListener('error', function () {
+    /* 只在小视频阶段报错才切主片；报幕/主片/其它视图的迟到 error 不串台 */
+    if (typeof curView !== 'undefined' && curView === 'player' && !introSwitched &&
+        !(typeof voiceIntroActive !== 'undefined' && voiceIntroActive)) switchToFilm();
+  });
   // [rebuild fix] 主片封面播放按钮 + 打不开兜底入口
   var filmPlayBtn = document.getElementById('filmPlayBtn');
   function showFilmPlayBtn() { if (filmPlayBtn) filmPlayBtn.style.display = ''; }
@@ -1653,6 +1659,9 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     musicRoute(t);
     if (t.timer) { clearTimeout(t.timer); t.timer = null; }
     try { t.el.muted = false; } catch (e) {}
+    /* hardStopMusic 把 el.volume 压到 0；走 GainNode 时必须恢复 1，
+       否则增益淡入了、元素音量还是 0，听着像没声。无 node 时由 volume 淡入接管。 */
+    if (t.node) { try { t.el.volume = 1; } catch (e) {} }
     if (t.el.paused) {
       if (!t.node) { try { t.el.volume = 0; } catch (e) {} }
       var p = t.el.play();
@@ -1822,24 +1831,26 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   }
   window.addEventListener('pagehide', saveProgress);
 
-  /* ===== 视频预加载：进摄影展停留片刻后后台缓冲主片，进视频页直接播 =====
-     只在展厅触发（锁定页不下 39MB）；尊重省流量模式/2G；只做一次。 */
+  /* ===== 主片预缓存：进菜单（cover）阶段就开始后台缓冲，进视频页直接播 =====
+     锁定页不下大文件；菜单起下，展厅入口兜底再触发；只做一次。
+     已在播/已播过/正在下载绝不 load() 重启，免得清掉进度或缓冲。 */
   var filmPreloadDone = false, filmPreloadTimer = null;
-  function scheduleFilmPreload() {
+  function scheduleFilmPreload(delay) {
     if (filmPreloadDone || filmPreloadTimer) return;
     if (typeof filmSeen !== 'undefined' && filmSeen) return;
-    var conn = navigator.connection || {};
-    if (conn.saveData || /^(slow-)?2g$/.test(conn.effectiveType || '')) return;
     filmPreloadTimer = setTimeout(function () {
       filmPreloadTimer = null;
       if (filmPreloadDone) return;
+      if (!film.paused || film.currentTime > 0.1 || film.readyState >= 3 || film.networkState === 2) {
+        filmPreloadDone = true; return;
+      }
       filmPreloadDone = true;
       try {
         film.preload = 'auto';
         film.load();
-        hm('c0', 'e10', 'gallery');
+        hm('c0', 'e10', 'cover');
       } catch (e) {}
-    }, 2500);
+    }, (typeof delay === 'number') ? delay : 2500);
   }
 
   var curView = null, curViewTime = Date.now();
@@ -1924,8 +1935,17 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
         show(snap.view);
         if (snap.view === 'player') {
           /* 返回播放页时视频处于暂停，给大播放按钮手动续播 */
-          if (!filmBox.classList.contains('off')) showFilmPlayBtn();
-          else if (introPlayBtn) introPlayBtn.style.display = '';
+          if (!filmBox.classList.contains('off')) {
+            introSwitched = true;
+            if (introTimer) { clearTimeout(introTimer); introTimer = null; }
+            showFilmPlayBtn();
+          } else {
+            /* 小视频阶段：离开时置的 introSwitched=true 必须重置，
+               并按剩余时长重武装定时器，否则 ended/超时都不切主片、卡死在片头 */
+            introSwitched = false;
+            if (introPlayBtn) introPlayBtn.style.display = '';
+            armIntroTimer();
+          }
         }
       } else if (snap.view === 'cover' && typeof coverDone !== 'undefined' && coverDone !== !!snap.coverDone) {
         coverDone = !!snap.coverDone; renderCoverDone();
@@ -1935,10 +1955,41 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
         if (snap.gal === 'galHome') galShowHome();
         else galShowOnly(document.getElementById(snap.gal));
       }
+      /* 离开 ov4/ov5/ov1：停语音/生日歌并清定时器，不许在下一页继续响 */
+      if (curOv === 'ov4' && snap.ov !== 'ov4') {
+        if (typeof egg2Timer !== 'undefined' && egg2Timer) { clearTimeout(egg2Timer); egg2Timer = null; }
+        if (typeof egg2Audio !== 'undefined' && egg2Audio) { try { egg2Audio.pause(); } catch (e) {} }
+        if (typeof egg2Btn !== 'undefined' && egg2Btn) egg2Btn.classList.remove('playing');
+        if (typeof ov4Wave !== 'undefined' && ov4Wave) ov4Wave.style.display = 'none';
+        duckBgm(false);
+      }
+      if (curOv === 'ov5' && snap.ov !== 'ov5') {
+        if (typeof egg3Timer !== 'undefined' && egg3Timer) { clearTimeout(egg3Timer); egg3Timer = null; }
+        if (typeof egg3Audio !== 'undefined' && egg3Audio) { try { egg3Audio.pause(); } catch (e) {} }
+        duckBgm(false);
+      }
+      if (curOv === 'ov1' && snap.ov !== 'ov1' && typeof stopBdayLoop === 'function') stopBdayLoop();
       if (snap.ov) {
         if (curOv !== snap.ov) {
           if (curOv === 'ovLetter') { try { letterAudio.pause(); } catch (e) {} duckBgm(false); }
           showOv(document.getElementById(snap.ov));
+          /* 返回恢复 ov4/ov5：重置完成标记与界面，否则 egg2Done/egg3Done 残留
+             会让语音播完也不推进、ov5 还停在波形页没按钮 */
+          if (snap.ov === 'ov4') {
+            egg2Done = false;
+            if (typeof egg2Timer !== 'undefined' && egg2Timer) { clearTimeout(egg2Timer); egg2Timer = null; }
+            if (typeof egg2Audio !== 'undefined' && egg2Audio) { try { egg2Audio.pause(); egg2Audio.currentTime = 0; } catch (e) {} }
+            if (typeof egg2Btn !== 'undefined' && egg2Btn) egg2Btn.classList.remove('playing');
+            if (typeof ov4Wave !== 'undefined' && ov4Wave) ov4Wave.style.display = 'none';
+            duckBgm(false);
+          }
+          if (snap.ov === 'ov5') {
+            egg3Done = false;
+            if (typeof egg3Timer !== 'undefined' && egg3Timer) { clearTimeout(egg3Timer); egg3Timer = null; }
+            if (typeof egg3Audio !== 'undefined' && egg3Audio) { try { egg3Audio.pause(); egg3Audio.currentTime = 0; } catch (e) {} }
+            if (typeof resetOv5 === 'function') resetOv5();
+            duckBgm(false);
+          }
         }
       } else if (curOv) {
         if (curOv === 'ovLetter') { try { letterAudio.pause(); } catch (e) {} duckBgm(false); }
@@ -1971,7 +2022,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
      顺序：先只下首屏 Vienna(lock_bgm)，等它 canplay（或超时）后再开队列，
      不抢首屏；队列并发 3、批次间让出空闲时间。
      已在播/已播过/已缓冲/正在下载的元素绝不 load() 重启，免得打断播放或清掉缓冲。
-     主片 film.mp4 太大（12MB）不在此列，仍走进摄影展后的 scheduleFilmPreload。 */
+     主片 film.mp4 太大（12MB）不在此列，进菜单阶段由 scheduleFilmPreload 开始下。 */
   var preloadAllStarted = false;
   function preloadMediaEl(el, done) {
     if (!el) { done(); return; }
@@ -2071,7 +2122,10 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (name === 'cover') preloadLetterAudio(); /* 进菜单即预加载贺信清唱 */
     if (name === 'gallery') preloadEgg28Audio(); /* 进相册即预加载 28 号彩蛋语音 */
     settleView();
-    if (curView === 'player' && name !== 'player') { film.pause(); intro.pause(); }
+    if (curView === 'player' && name !== 'player') {
+      film.pause(); intro.pause();
+      if (typeof resetFilmSkip === 'function') resetFilmSkip();
+    }
     Object.keys(views).forEach(function (k) {
       views[k].classList.toggle('hidden', k !== name);
     });
@@ -2082,6 +2136,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     musicDucked = false; /* 切视图清除语音避让状态 */
     setMusic(musicForView(name));
     if (name === 'cover' && coverDone && !restoring) { startBdayLoop(); } else { stopBdayLoop(); }
+    if (name === 'cover') scheduleFilmPreload(600); /* 菜单阶段开始下主片 */
     if (name === 'gallery') scheduleFilmPreload();
     saveProgress();
     navPushSoon();
@@ -2249,6 +2304,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (qPin) qPin.remove();
     galMap.querySelectorAll('.gal-pin[data-ch]').forEach(function (pin) { pin.classList.remove('done'); });
     resetLetter();
+    if (typeof resetFilmSkip === 'function') resetFilmSkip(); /* 兜底状态一并重置 */
     try { localStorage.removeItem(PROGRESS_KEY); } catch (e) {}
     coverDone = false; renderCoverDone();
     setMusic('age');
@@ -2355,6 +2411,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     var durMs = (isFinite(introVoice.duration) && introVoice.duration > 0) ? introVoice.duration * 1000 : 10560;
     function finish() {
       if (done) return; done = true;
+      window.__pauseVoiceIntro = null; window.__resumeVoiceIntro = null;
       voiceIntroActive = false;
       if (raf) cancelAnimationFrame(raf);
       if (timer) clearTimeout(timer);
@@ -2424,6 +2481,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     /* 系统返回键中止报幕：停声停猴回 ready，不进 player */
     window.__abortVoiceIntro = function () {
       if (done) return; done = true;
+      window.__pauseVoiceIntro = null; window.__resumeVoiceIntro = null;
       voiceIntroActive = false;
       if (raf) cancelAnimationFrame(raf);
       if (timer) clearTimeout(timer);
@@ -2434,6 +2492,27 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       releaseHardStopMusic();
       setMusic(musicForView(curView));
       updateMuteVisibility();
+    };
+    /* 切后台暂停报幕：停声停猴并冻结超时计时，回前台续播+按剩余量重武装，
+       不让 dur+3 定时器在后台把流程推进到 player */
+    var voicePausedAt = null, voiceRemainingMs = durMs + 3000;
+    window.__pauseVoiceIntro = function () {
+      if (done || voicePausedAt) return;
+      voicePausedAt = performance.now();
+      voiceRemainingMs = Math.max(1000, durMs + 3000 - (voicePausedAt - startT));
+      if (timer) { clearTimeout(timer); timer = null; }
+      try { introVoice.pause(); } catch (e) {}
+      try { voiceMonkey.pause(); } catch (e) {}
+    };
+    window.__resumeVoiceIntro = function () {
+      if (done || !voicePausedAt || !voiceIntroActive) return;
+      startT += performance.now() - voicePausedAt;
+      voicePausedAt = null;
+      timer = setTimeout(finish, voiceRemainingMs);
+      try { var mp2 = voiceMonkey.play(); if (mp2 && mp2.catch) mp2.catch(function () {}); } catch (e) {}
+      introVoice.muted = false;
+      var rp = introVoice.play();
+      if (rp && rp.catch) rp.catch(finish); /* 续播被拒不卡死，直接进片头 */
     };
     try { voiceMonkey.currentTime = 0; var mp = voiceMonkey.play(); if (mp && mp.catch) mp.catch(function () {}); } catch (e) {}
     introVoice.muted = false;
@@ -2528,6 +2607,17 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
      看门狗每秒查进度：非暂停却不动 = 卡住，先亮「加载中」，持续 6 秒亮兜底。 */
   var filmSkipOpened = false;
   var filmWatchLastTime = -1, filmStallSecs = 0;
+  /* 兜底状态统一清理：离开 player/进片头/切主片/再次浏览/重播都调用，
+     不让「看完了，继续」残留到下一轮或别的阶段 */
+  function resetFilmSkip() {
+    filmSkipOpened = false;
+    filmStallSecs = 0; filmWatchLastTime = -1;
+    if (typeof filmLoading !== 'undefined' && filmLoading) filmLoading.classList.remove('show');
+    if (typeof filmSkip !== 'undefined' && filmSkip) {
+      filmSkip.classList.remove('show');
+      filmSkip.textContent = '视频播不了？点这里直接打开视频';
+    }
+  }
   function filmLoadingShow(on) { if (filmLoading) filmLoading.classList.toggle('show', !!on); }
   function filmWatchTick() {
     if (!film || curView !== 'player' || filmBox.classList.contains('off') || film.ended) {
@@ -2549,11 +2639,15 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   }
   setInterval(filmWatchTick, 1000);
   if (film) {
-    film.addEventListener('error', function () { filmLoadingShow(false); filmSkip.classList.add('show'); });
+    film.addEventListener('error', function () {
+      /* 只在主片阶段报错才亮兜底；片头/其它视图的迟到 error 不串台 */
+      if (curView !== 'player' || filmBox.classList.contains('off')) return;
+      filmLoadingShow(false); filmSkip.classList.add('show');
+    });
     film.addEventListener('waiting', function () { if (curView === 'player' && !filmBox.classList.contains('off')) filmLoadingShow(true); });
     film.addEventListener('stalled', function () { if (curView === 'player' && !filmBox.classList.contains('off') && !film.paused) filmLoadingShow(true); });
     film.addEventListener('playing', function () { filmLoadingShow(false); filmStallSecs = 0; filmSkip.classList.remove('show'); filmSkipOpened = false; filmSkip.textContent = '视频播不了？点这里直接打开视频'; });
-    film.addEventListener('ended', function () { filmLoadingShow(false); });
+    film.addEventListener('ended', function () { resetFilmSkip(); });
   }
   if (filmSkip) filmSkip.addEventListener('click', function () {
     if (!filmSkipOpened) {
@@ -2577,6 +2671,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   document.getElementById('replay').addEventListener('click', function () {
     hm('c0', 'replay', 'p08');
     stopBdayLoop();
+    resetFilmSkip();
     hideAllOv();
     film.currentTime = 0;
     film.play().catch(function () {});
@@ -2728,6 +2823,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   function egg2Advance() {
     if (egg2Done || ov4.classList.contains('hidden')) return;
     egg2Done = true;
+    try { egg2Audio.pause(); } catch (e) {} /* 超时推进时原语音可能还在响，必须掐掉 */
     if (egg2Timer) { clearTimeout(egg2Timer); egg2Timer = null; }
     egg2Btn.classList.remove('playing');
     ov4Wave.style.display = 'none';
@@ -2769,6 +2865,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   function egg3Advance() {
     if (egg3Done || ov5.classList.contains('hidden')) return;
     egg3Done = true;
+    try { egg3Audio.pause(); } catch (e) {} /* 超时推进时原语音可能还在响，必须掐掉 */
     if (egg3Timer) { clearTimeout(egg3Timer); egg3Timer = null; }
     duckBgm(false); showOv(ov7);
   }
@@ -2847,6 +2944,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   document.getElementById('ov9Replay').addEventListener('click', function () {
     hm('c0', 'ov9_replay', 'ov9');
     stopBdayLoop();
+    resetFilmSkip();
     hideAllOv();
     film.currentTime = 0;
     film.play().catch(function () {});
@@ -3084,10 +3182,40 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
 
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
+      /* 切后台全停：主片/小视频/报幕/彩蛋/清唱都不许在后台继续响或推进流程 */
       film.pause();
+      intro.pause();
+      if (introTimer) { clearTimeout(introTimer); introTimer = null; }
+      if (voiceIntroActive && window.__pauseVoiceIntro) window.__pauseVoiceIntro();
+      else { try { introVoice.pause(); } catch (e) {} try { voiceMonkey.pause(); } catch (e) {} }
+      [eggAudio, egg28Audio, egg2Audio, egg3Audio, letterAudio].forEach(function (a) {
+        if (a) { try { a.pause(); } catch (e) {} }
+      });
+      if (egg2Timer) { clearTimeout(egg2Timer); egg2Timer = null; }
+      if (egg3Timer) { clearTimeout(egg3Timer); egg3Timer = null; }
+      egg2Btn.classList.remove('playing');
+      ov4Wave.style.display = 'none';
+      if (curOv === 'ov4') egg2Done = false;
+      if (curOv === 'ov5') { egg3Done = false; resetOv5(); }
+      setEggPlaying(false); setEgg28Playing(false); duckBgm(false);
       settleView(); settleOv(); settleStage();
       curViewTime = Date.now();
       if (curOv) curOvTime = Date.now();
+    } else {
+      /* 回前台：报幕续播；清唱/小视频尝试续播，失败给手动按钮不卡死 */
+      if (voiceIntroActive && window.__resumeVoiceIntro) window.__resumeVoiceIntro();
+      else if (curOv === 'ovLetter' && letterPaper.style.display !== 'none' &&
+               letterAudio.currentTime > 0 && !letterAudio.ended) {
+        var lp2 = letterAudio.play();
+        if (lp2 && lp2.catch) lp2.catch(function () {
+          var rb = document.getElementById('letterRetry');
+          if (rb) rb.style.display = '';
+        });
+      } else if (curView === 'player' && !curOv && !introSwitched && filmBox.classList.contains('off')) {
+        intro.muted = false;
+        var ip = intro.play();
+        if (ip && ip.catch) ip.catch(function () { if (introPlayBtn) introPlayBtn.style.display = ''; });
+      }
     }
   });
   window.addEventListener('pagehide', function () { settleView(); settleOv(); settleStage(); });
