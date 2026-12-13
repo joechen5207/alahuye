@@ -265,6 +265,11 @@
   }
   .done-text { font-family: "Press Start 2P", monospace; font-size: 17px; line-height: 1.7; color: #ffe9a8; letter-spacing: 1px; text-align: center; max-width: 340px; }
   .again { position: fixed; left: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 6; }
+  /* 毛片版：蛋糕完成页入口 + 全屏播放层 */
+  .maopian-btn { margin-top: 2px; }
+  #ovMaopian { z-index: 30; background: rgba(10,12,20,.94); flex-direction: column; gap: 16px; }
+  #ovMaopian video { width: min(94vw, 960px); max-height: 76dvh; background: #000; border: 4px solid #2b2620; box-shadow: 8px 8px 0 #11151f; }
+  .maopian-title { font-family: "ZCOOL KuaiLe", "PingFang SC", sans-serif; font-size: 26px; color: #ffe9a8; letter-spacing: 6px; }
 
   /* ===== 视频嵌入卡片 ===== */
   #player { background: transparent; }
@@ -1071,6 +1076,7 @@
         <rect x="8" y="22" width="16" height="2" fill="#2b2620"/>
       </svg>
       <div class="done-text">¡Feliz cumpleaños,<br>mi queridísimo amigo!</div>
+      <button id="maopianBtn" class="px-btn maopian-btn">毛片版 ▸</button>
     </div>
     <button id="againBtn" class="px-btn again" style="display:none">再次浏览</button>
   </section>
@@ -1237,6 +1243,13 @@
   <audio id="bgm" src="assets/bgm.m4a?v=2" loop="loop" preload="auto"></audio>
   <audio id="lockBgm" src="assets/lock_bgm.m4a?v=2" loop="loop" preload="auto"></audio>
   <audio id="galleryBgm" src="assets/gallery_bgm.m4a" loop="loop" preload="auto"></audio>
+
+  <!-- 毛片版：Blender 动画版，蛋糕页入口，播完/关闭回蛋糕页 -->
+  <div id="ovMaopian" class="overlay hidden">
+    <div class="maopian-title">毛片版</div>
+    <video id="maopianVideo" src="assets/maopian.mp4" controls playsinline webkit-playsinline x5-playsinline preload="auto"></video>
+    <button id="maopianClose" class="px-btn">关了关了</button>
+  </div>
 
   <!-- 弹窗 1：生日祝福 -->
   <div id="ov1" class="overlay hidden">
@@ -2263,6 +2276,8 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     imgUrls.forEach(function (u) {
       queue.push(function (done) { preloadImageUrl(u, done); });
     });
+    /* 毛片版排最后低优先级：文件大、入口在结尾，不抢前面任何资源 */
+    queue.push(function (done) { preloadMediaEl(document.getElementById('maopianVideo'), done); });
     var idx = 0, active = 0;
     function pump() {
       while (active < 3 && idx < queue.length) {
@@ -2726,6 +2741,25 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     saveProgress();
     navPushSoon();
   });
+  /* 毛片版：打开停生日歌循环，关闭/播完回蛋糕页并恢复 */
+  var ovMaopian = document.getElementById('ovMaopian');
+  var maopianVideo = document.getElementById('maopianVideo');
+  function closeMaopian() {
+    if (ovMaopian.classList.contains('hidden')) return;
+    try { maopianVideo.pause(); } catch (e) {}
+    ovMaopian.classList.add('hidden');
+    if (coverDone && curView === 'cover') startBdayLoop();
+  }
+  document.getElementById('maopianBtn').addEventListener('click', function () {
+    hm('c0', 'maopian_open', 'cover');
+    stopBdayLoop();
+    ovMaopian.classList.remove('hidden');
+    try { maopianVideo.currentTime = 0; } catch (e) {}
+    var mp = maopianVideo.play();
+    if (mp && mp.catch) mp.catch(function () {}); /* 被拦就留 controls 手动播 */
+  });
+  document.getElementById('maopianClose').addEventListener('click', closeMaopian);
+  maopianVideo.addEventListener('ended', closeMaopian);
   document.getElementById('askBack').addEventListener('click', function () { hm('c0', 'view_back', 'ask'); show('cover'); });
   document.getElementById('readyBack').addEventListener('click', function () { hm('c0', 'view_back', 'ready'); show('ask'); });
 
@@ -3734,13 +3768,14 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       if (curOv === 'ov4') egg2Done = false;
       if (curOv === 'ov5') { egg3Done = false; resetOv5(); }
       setEggPlaying(false); setEgg28Playing(false); duckBgm(false);
+      try { maopianVideo.pause(); } catch (e) {}
       stopBdayLoop(); /* 合成生日歌也要停，不许切后台还在响 */
       settleView(); settleOv(); settleStage();
       curViewTime = Date.now();
       if (curOv) curOvTime = Date.now();
     } else {
       /* 回前台：蛋糕完成页的生日歌循环恢复（ov1 的单次生日歌不重播） */
-      if (coverDone && curView === 'cover' && !curOv) startBdayLoop();
+      if (coverDone && curView === 'cover' && !curOv && ovMaopian.classList.contains('hidden')) startBdayLoop();
       /* 报幕续播；清唱/小视频尝试续播，失败给手动按钮不卡死 */
       if (voiceIntroActive && window.__resumeVoiceIntro) window.__resumeVoiceIntro();
       else if (curOv === 'ovLetter' && letterPaper.style.display !== 'none' &&
