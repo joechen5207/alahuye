@@ -649,7 +649,7 @@
   #entryGate.gone { display: none; }
 
   /* 2026-12-13 折叠内屏反馈：聊天小视频竖屏贴合无黑边、主片放大、主菜单卡片完整显示 */
-  #introBox { display: flex; justify-content: center; background: #181e2c; }
+  #introBox { display: flex; justify-content: center; background: #181e2c; position: relative; }
   #introBox.off { display: none !important; }
   #intro { max-height: 78dvh; width: auto; }
   @media (min-width: 700px) {
@@ -939,6 +939,7 @@
     <div class="player-wrap">
       <div id="introBox" class="pv-box">
         <video id="intro" src="assets/intro_chat.mp4" playsinline webkit-playsinline x5-playsinline preload="auto"></video>
+        <button id="introPlayBtn" class="film-play-btn" type="button" aria-label="播放" style="display:none">▶</button>
       </div>
       <div id="filmBox" class="pv-box off">
         <video id="film" src="assets/film.mp4" playsinline webkit-playsinline x5-playsinline preload="metadata" poster="assets/poster.jpg" muted></video>
@@ -1236,12 +1237,29 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     };
     arm();
     intro.addEventListener('loadedmetadata', arm, { once: true });
+    intro.muted = false;
     var p = intro.play();
     if (p && p.catch) p.catch(function () {
-      if (introTimer) clearTimeout(introTimer);
-      introTimer = setTimeout(switchToFilm, 1500);
+      /* 报幕后自动播放可能被拦截：停在小视频等点按，绝不跳过小视频直进主片 */
+      if (introTimer) { clearTimeout(introTimer); introTimer = null; }
+      var b = document.getElementById('introPlayBtn');
+      if (b) b.style.display = '';
     });
   }
+  var introPlayBtn = document.getElementById('introPlayBtn');
+  if (introPlayBtn) introPlayBtn.addEventListener('click', function () {
+    introPlayBtn.style.display = 'none';
+    intro.muted = false;
+    var p = intro.play();
+    if (p && p.catch) p.catch(function () { introPlayBtn.style.display = ''; });
+  });
+  intro.addEventListener('playing', function () {
+    if (introPlayBtn) introPlayBtn.style.display = 'none';
+    if (!introSwitched && !introTimer) {
+      var d = (isFinite(intro.duration) && intro.duration > 0) ? intro.duration : 10;
+      introTimer = setTimeout(switchToFilm, (d + 2) * 1000);
+    }
+  });
   intro.addEventListener('ended', switchToFilm);
   intro.addEventListener('error', switchToFilm);
   // [rebuild fix] 主片封面播放按钮 + 打不开兜底入口
@@ -1974,7 +1992,17 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   }
   document.getElementById('toPlay').addEventListener('click', function () {
     ensureAudio();
-    if (headsetYes) playVoiceIntro(); else startPlayer();
+    if (headsetYes) {
+      /* 手势内预解锁微信小视频，否则报幕 10 秒后自动播放会被浏览器拦截而跳过 */
+      try {
+        intro.muted = true;
+        var pp = intro.play();
+        if (pp && pp.then) pp.then(function () { intro.pause(); try { intro.currentTime = 0; } catch (e) {} intro.muted = false; })
+          .catch(function () { intro.muted = false; });
+        else { intro.pause(); intro.muted = false; }
+      } catch (e) { intro.muted = false; }
+      playVoiceIntro();
+    } else startPlayer();
   });
   document.getElementById('backBtn').addEventListener('click', function () {
     hm('c0', 'film_back', 'player');
