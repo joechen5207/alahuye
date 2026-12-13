@@ -1255,6 +1255,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     };
     arm();
     intro.addEventListener('loadedmetadata', arm, { once: true });
+    try { intro.volume = 1; intro.removeAttribute('muted'); } catch (e) {}
     intro.muted = false;
     var p = intro.play();
     if (p && p.catch) p.catch(function () {
@@ -1267,11 +1268,13 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   var introPlayBtn = document.getElementById('introPlayBtn');
   if (introPlayBtn) introPlayBtn.addEventListener('click', function () {
     introPlayBtn.style.display = 'none';
+    try { intro.volume = 1; intro.removeAttribute('muted'); } catch (e) {}
     intro.muted = false;
     var p = intro.play();
     if (p && p.catch) p.catch(function () { introPlayBtn.style.display = ''; });
   });
   intro.addEventListener('playing', function () {
+    if (typeof voiceIntroActive !== 'undefined' && voiceIntroActive) { try { intro.pause(); intro.muted = true; intro.volume = 0; } catch (e) {} return; }
     if (introPlayBtn) introPlayBtn.style.display = 'none';
     if (!introSwitched && !introTimer) {
       var d = (isFinite(intro.duration) && intro.duration > 0) ? intro.duration : 10;
@@ -1430,6 +1433,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   var musicMuted = false;      /* 全局静音（锁定页喇叭） */
   var musicInteracted = false; /* 用户点过页面（自动播放解锁） */
   var musicDucked = false;     /* 语音/清唱避让中 */
+  var musicHardStopped = false; /* 报幕期间硬停锁：所有 BGM 轨道停死，任何补播路径不得拉回 */
   var lockBgmStartedOnce = false;
   function musicRoute(t) {
     if (t.node || !audioCtx) return;
@@ -1475,10 +1479,30 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       if (t.target === 0) t.el.pause();
     }, dur * 1000 + 60);
   }
+  function hardStopMusic() {
+    musicHardStopped = true;
+    musicWant = null;
+    musicDucked = false;
+    Object.keys(musicTracks).forEach(function (k) {
+      var t = musicTracks[k];
+      t.target = 0;
+      if (t.timer) { clearTimeout(t.timer); t.timer = null; }
+      if (t.volTimer) { clearInterval(t.volTimer); t.volTimer = null; }
+      if (t.node && audioCtx) {
+        try { t.node.gain.cancelScheduledValues(audioCtx.currentTime); t.node.gain.setValueAtTime(0, audioCtx.currentTime); } catch (e) {}
+      }
+      try { t.el.volume = 0; } catch (e) {}
+      try { t.el.pause(); } catch (e) {}
+      try { t.el.muted = true; } catch (e) {}
+    });
+  }
+  function releaseHardStopMusic() { musicHardStopped = false; }
   function musicFadeIn(name, t, dur) {
+    if (musicHardStopped) return;
     ensureAudio();
     musicRoute(t);
     if (t.timer) { clearTimeout(t.timer); t.timer = null; }
+    try { t.el.muted = false; } catch (e) {}
     if (t.el.paused) {
       if (!t.node) { try { t.el.volume = 0; } catch (e) {} }
       var p = t.el.play();
@@ -1489,6 +1513,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (firstLock) { lockBgmStartedOnce = true; hm('c0', 'e05', 'p01'); }
   }
   function setMusic(name) {
+    if (musicHardStopped) { hardStopMusic(); return; }
     musicWant = name;
     Object.keys(musicTracks).forEach(function (k) {
       var t = musicTracks[k];
@@ -1504,8 +1529,13 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   function syncMusic() { setMusic(musicWant); }
   /* 切歌时文件未缓冲完导致 play 失败：canplay 后自动补播（2026-12-13 密码门无声修复） */
   Object.keys(musicTracks).forEach(function (k) {
+    musicTracks[k].el.addEventListener('playing', function () {
+      if (musicHardStopped || musicWant !== k) {
+        try { musicTracks[k].el.pause(); musicTracks[k].el.muted = true; } catch (e) {}
+      }
+    });
     musicTracks[k].el.addEventListener('canplay', function () {
-      if (musicWant === k && musicInteracted && !musicMuted && !musicDucked && musicTracks[k].el.paused) syncMusic();
+      if (!musicHardStopped && musicWant === k && musicInteracted && !musicMuted && !musicDucked && musicTracks[k].el.paused) syncMusic();
     });
   });
   function musicForView(name) {
@@ -1927,6 +1957,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   document.getElementById('noHead').addEventListener('click', function () { hm('c0', 'headset_no', 'ask'); headsetYes = false; stopBgm(); showOv(ov8); });
   document.getElementById('ov8Ok').addEventListener('click', function () { hm('c0', 'ov8_continue', 'ov8'); headsetYes = false; stopBgm(); hideAllOv(); show('ready'); });
   function startPlayer() {
+    releaseHardStopMusic();
     /* 进 player 前硬停报幕/彩蛋/BGM，不等淡出，防迟到播放叠进微信小视频（2026-12-13） */
     voiceIntroActive = false;
     try { introVoice.pause(); introVoice.muted = true; } catch (e) {}
@@ -1954,6 +1985,8 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   /* 报幕已结束却迟到起播（微信缓冲竞态）立即掐掉，防叠进小视频 */
   introVoice.addEventListener('playing', function () { if (!voiceIntroActive) { try { introVoice.pause(); } catch (e) {} } });
   function playVoiceIntro() {
+    hardStopMusic(); /* 报幕全程 BGM 硬停，不靠淡出 */
+    try { intro.pause(); intro.muted = true; intro.volume = 0; intro.setAttribute('muted', ''); try { intro.currentTime = 0; } catch (e2) {} } catch (e) {}
     var done = false, raf = null, timer = null;
     var canvas = document.getElementById('voiceRoad');
     var ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
@@ -1968,12 +2001,15 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       try { introVoice.pause(); introVoice.muted = true; introVoice.currentTime = 0; } catch (e) {}
       try { voiceMonkey.pause(); } catch (e) {}
       voiceIntroEl.classList.add('hidden');
+      releaseHardStopMusic();
       startPlayer();
     }
     function R(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); }
     function draw(now) {
       if (done) return;
       raf = requestAnimationFrame(draw);
+      /* 小视频自带 BGM：报幕期间绝不许它在后台播，迟到起播每帧掐停 */
+      if (!intro.paused) { try { intro.pause(); intro.muted = true; intro.volume = 0; } catch (e) {} }
       if (!ctx) return;
       var W = Math.max(80, Math.floor(window.innerWidth / 4));
       var H = Math.max(60, Math.floor(window.innerHeight / 4));
@@ -2023,7 +2059,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     voiceIntroActive = true;
     try { voiceMonkey.currentTime = 0; var mp = voiceMonkey.play(); if (mp && mp.catch) mp.catch(function () {}); } catch (e) {}
     introVoice.muted = false;
-    setMusic(null);
+    hardStopMusic();
     timer = setTimeout(finish, durMs + 3000);
     introVoice.onended = finish;
     introVoice.onerror = finish;
@@ -2037,12 +2073,12 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (headsetYes) {
       /* 手势内预解锁微信小视频，否则报幕 10 秒后自动播放会被浏览器拦截而跳过 */
       try {
-        intro.muted = true;
+        intro.muted = true; intro.volume = 0; intro.setAttribute('muted', '');
         var pp = intro.play();
-        if (pp && pp.then) pp.then(function () { intro.pause(); try { intro.currentTime = 0; } catch (e) {} intro.muted = false; })
-          .catch(function () { intro.muted = false; });
-        else { intro.pause(); intro.muted = false; }
-      } catch (e) { intro.muted = false; }
+        if (pp && pp.then) pp.then(function () { intro.pause(); try { intro.currentTime = 0; } catch (e) {} })
+          .catch(function () {});
+        else { intro.pause(); }
+      } catch (e) {}
       playVoiceIntro();
     } else startPlayer();
   });
