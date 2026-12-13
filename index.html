@@ -1958,7 +1958,25 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     navRestore(target);
   });
 
+  /* 贺信清唱约 641KB：移动端常延后 preload=auto，进菜单即显式 load，
+     彩蛋链开始再兜底一次；只触发一次，避免重复 load 清掉已缓冲数据。 */
+  var letterPreloadStarted = false;
+  function preloadLetterAudio() {
+    if (letterPreloadStarted) return;
+    var audio = document.getElementById('letterAudio');
+    if (!audio) return;
+    try {
+      audio.preload = 'auto';
+      /* 已能流畅播放则无需处理；正在下载时先不重启，彩蛋链开始时再复查。 */
+      if (audio.readyState >= 3) { letterPreloadStarted = true; return; }
+      if (audio.networkState === 2) return;
+      letterPreloadStarted = true;
+      audio.load();
+    } catch (e) {}
+  }
+
   function showOv(ov) {
+    if (ov && ov.id === 'ov1') preloadLetterAudio(); /* 彩蛋链开始时兜底预加载清唱 */
     settleOv();
     [ov1, ov2, ov3, ov4, ov5, ov6, ov7, ov8, ov9, ovLetter].forEach(function (o) { o.classList.add('hidden'); });
     ov.classList.remove('hidden');
@@ -1982,6 +2000,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   }
 
   function show(name) {
+    if (name === 'cover') preloadLetterAudio(); /* 进菜单即预加载贺信清唱 */
     settleView();
     if (curView === 'player' && name !== 'player') { film.pause(); intro.pause(); }
     Object.keys(views).forEach(function (k) {
