@@ -253,7 +253,7 @@
   .deco.star2 { right: 12%; bottom: 22%; width: 28px; }
 
   /* ===== 封面完成态：像素蛋糕 ===== */
-  .cake-done { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+  .cake-done { display: flex; flex-direction: column; align-items: center; gap: 20px; width: min(560px, 100%); }
   .cake-done svg { width: 250px; shape-rendering: crispEdges; image-rendering: pixelated; }
   .flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flick .45s ease-in-out infinite alternate; }
   .flame.f2 { animation-delay: .15s; }
@@ -265,8 +265,10 @@
   }
   .done-text { font-family: "Press Start 2P", monospace; font-size: 17px; line-height: 1.7; color: #ffe9a8; letter-spacing: 1px; text-align: center; max-width: 340px; }
   .again { position: fixed; left: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 6; }
-  /* 毛片版：蛋糕完成页入口 + 全屏播放层 */
-  .maopian-btn { margin-top: 2px; }
+  /* 毛片版：蛋糕完成页入口（祝福下方偏右，与左下角再次浏览分开）+ 全屏播放层 */
+  .maopian-entry { align-self: flex-end; display: flex; flex-direction: column; align-items: center; gap: 5px; margin-top: -8px; }
+  .maopian-shh { font-size: 22px; line-height: 1; }
+  .maopian-quiet { font-family: "ZCOOL KuaiLe", "PingFang SC", sans-serif; font-size: 16px; color: #f7ecd8; letter-spacing: 3px; opacity: .92; }
   #ovMaopian { z-index: 30; background: rgba(10,12,20,.94); flex-direction: column; gap: 16px; }
   #ovMaopian video { width: min(94vw, 960px); max-height: 76dvh; background: #000; border: 4px solid #2b2620; box-shadow: 8px 8px 0 #11151f; }
   .maopian-title { font-family: "ZCOOL KuaiLe", "PingFang SC", sans-serif; font-size: 26px; color: #ffe9a8; letter-spacing: 6px; }
@@ -1076,7 +1078,11 @@
         <rect x="8" y="22" width="16" height="2" fill="#2b2620"/>
       </svg>
       <div class="done-text">¡Feliz cumpleaños,<br>mi queridísimo amigo!</div>
-      <button id="maopianBtn" class="px-btn maopian-btn">毛片版 ▸</button>
+      <div class="maopian-entry">
+        <div class="maopian-shh" aria-hidden="true">🤫</div>
+        <div class="maopian-quiet">悄悄欣赏</div>
+        <button id="maopianBtn" class="px-btn">毛片版</button>
+      </div>
     </div>
     <button id="againBtn" class="px-btn again" style="display:none">再次浏览</button>
   </section>
