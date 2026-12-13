@@ -182,7 +182,8 @@
     0%, 100% { transform: scaleY(0.35); }
     50% { transform: scaleY(1); }
   }
-  .egg-wrap--lb { position: fixed; top: calc(20px + env(safe-area-inset-top)); right: 16px; z-index: 33; display: flex; align-items: center; gap: 6px; }
+  .egg-wrap--lb { position: fixed; top: calc(20px + env(safe-area-inset-top)); right: 16px; z-index: 33; display: none; align-items: center; gap: 6px; }
+  .egg-wrap--lb.show { display: flex; }
   @keyframes eggPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
   .gal-empty {
     column-span: all;
@@ -1188,11 +1189,12 @@
       <div class="empty-q">你想拍什么？</div>
     </div>
     <div class="lb-count">1 / 32</div>
-    <div class="egg-wrap--lb"><span class="egg-hint">👉</span><button id="eggBtnLb" class="egg-mark" aria-label="彩蛋">!</button></div>
+    <div id="eggWrapLb" class="egg-wrap--lb"><span class="egg-hint">👉</span><button id="eggBtnLb" class="egg-mark" aria-label="彩蛋">!</button></div>
     <button class="lb-nav prev" id="lbPrev" aria-label="上一张">‹</button>
     <button class="lb-nav next" id="lbNext" aria-label="下一张">›</button>
   </div>
   <audio id="eggAudio" src="assets/egg.m4a" preload="auto"></audio>
+  <audio id="egg28Audio" src="assets/egg28.m4a" preload="auto"></audio>
   <audio id="egg2Audio" src="assets/egg2.m4a" preload="auto"></audio>
   <audio id="egg3Audio" src="assets/egg3.m4a" preload="auto"></audio>
   <audio id="letterAudio" src="assets/letter.m4a" preload="auto"></audio>
@@ -1898,14 +1900,15 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       }
       var lb = document.getElementById('lightbox');
       if (lb) lb.classList.toggle('hidden', !snap.lb);
+      if (!snap.lb && typeof stopEgg28 === 'function') stopEgg28();
       if (snap.view && snap.view !== curView) {
         if (curView === 'player') {
           if (introTimer) { clearTimeout(introTimer); introTimer = null; }
           introSwitched = true;
         }
         if (curView === 'gallery') {
-          [eggAudio, egg2Audio, egg3Audio].forEach(function (a) { if (a) { a.pause(); a.currentTime = 0; } });
-          setEggPlaying(false); duckBgm(false);
+          [eggAudio, egg28Audio, egg2Audio, egg3Audio].forEach(function (a) { if (a) { a.pause(); a.currentTime = 0; } });
+          setEggPlaying(false); setEgg28Playing(false); duckBgm(false);
         }
         if (typeof coverDone !== 'undefined' && snap.view === 'cover') {
           coverDone = !!snap.coverDone; renderCoverDone();
@@ -2212,8 +2215,8 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (filmSeen && gallerySeen) markCoverDone();
     else { coverDone = false; renderCoverDone(); }
     stopBgm();
-    [eggAudio, egg2Audio, egg3Audio].forEach(function (a) { if (a) { a.pause(); a.currentTime = 0; } });
-    setEggPlaying(false); duckBgm(false);
+    [eggAudio, egg28Audio, egg2Audio, egg3Audio].forEach(function (a) { if (a) { a.pause(); a.currentTime = 0; } });
+    setEggPlaying(false); setEgg28Playing(false); duckBgm(false);
     if (typeof egg2Timer !== 'undefined' && egg2Timer) { clearTimeout(egg2Timer); egg2Timer = null; }
     if (typeof egg3Timer !== 'undefined' && egg3Timer) { clearTimeout(egg3Timer); egg3Timer = null; }
     if (filmSeen && gallerySeen) { resetLetter(); showOv(ovLetter); }
@@ -2232,6 +2235,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     try { introVoice.pause(); introVoice.muted = true; } catch (e) {}
     try { document.getElementById('voiceMonkey').pause(); } catch (e) {}
     [typeof eggAudio !== 'undefined' ? eggAudio : null,
+     typeof egg28Audio !== 'undefined' ? egg28Audio : null,
      typeof egg2Audio !== 'undefined' ? egg2Audio : null,
      typeof egg3Audio !== 'undefined' ? egg3Audio : null].forEach(function (a) { if (a) { try { a.pause(); } catch (e) {} } });
     Object.keys(musicTracks).forEach(function (k) {
@@ -2513,16 +2517,37 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     startBgm();
   });
   document.getElementById('galBack').addEventListener('click', function () { hm('c0', 'gallery_back', 'gallery'); leaveGallery(); });
-  document.getElementById('galToFilm').addEventListener('click', function () { hm('c0', 'gallery_tofilm', 'gallery'); if (eggAudio) { eggAudio.pause(); eggAudio.currentTime = 0; } setEggPlaying(false); duckBgm(false); fireGalleryComplete(); stopBgm(); setAskSource('gallery'); show('ask'); });
+  document.getElementById('galToFilm').addEventListener('click', function () { hm('c0', 'gallery_tofilm', 'gallery'); if (eggAudio) { eggAudio.pause(); eggAudio.currentTime = 0; } stopEgg28(); setEggPlaying(false); duckBgm(false); fireGalleryComplete(); stopBgm(); setAskSource('gallery'); show('ask'); });
   document.getElementById('galToCover').addEventListener('click', function () { hm('c0', 'gallery_tocover', 'gallery'); leaveGallery(); });
 
   var eggAudio = document.getElementById('eggAudio');
-  var eggMarks = [document.getElementById('eggBtnHead'), document.getElementById('eggBtnLb')];
+  var egg28Audio = document.getElementById('egg28Audio');
+  var eggBtnHead = document.getElementById('eggBtnHead');
+  var eggBtnLb = document.getElementById('eggBtnLb');
+  var eggWrapLb = document.getElementById('eggWrapLb');
   function setEggPlaying(on) {
-    eggMarks.forEach(function (m) { if (m) m.classList.toggle('playing', on); });
+    if (eggBtnHead) eggBtnHead.classList.toggle('playing', on);
+  }
+  function setEgg28Playing(on) {
+    if (eggBtnLb) eggBtnLb.classList.toggle('playing', on);
+  }
+  function stopEgg28() {
+    var wasPlaying = !!(typeof egg28Audio !== 'undefined' && egg28Audio && !egg28Audio.paused);
+    if (typeof egg28Audio !== 'undefined' && egg28Audio) {
+      egg28Audio.pause();
+      egg28Audio.currentTime = 0;
+    }
+    setEgg28Playing(false);
+    if (wasPlaying) duckBgm(false);
+  }
+  function syncEgg28Button() {
+    var showEgg28 = !!(typeof lbList !== 'undefined' && lbList && lbList[lbIndex] === 28);
+    if (eggWrapLb) eggWrapLb.classList.toggle('show', showEgg28);
+    if (!showEgg28) stopEgg28();
   }
   function toggleEgg() {
     ensureAudio();
+    stopEgg28();
     if (!eggAudio.paused) {
       eggAudio.pause();
       eggAudio.currentTime = 0;
@@ -2540,9 +2565,33 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     });
     hm('c0', 'egg', 'gallery');
   }
-  eggMarks.forEach(function (m) { if (m) m.addEventListener('click', function (e) { e.stopPropagation(); toggleEgg(); }); });
+  function toggleEgg28() {
+    if (!lbList || lbList[lbIndex] !== 28) { stopEgg28(); return; }
+    ensureAudio();
+    if (!eggAudio.paused) {
+      eggAudio.pause();
+      eggAudio.currentTime = 0;
+      setEggPlaying(false);
+    }
+    if (!egg28Audio.paused) {
+      stopEgg28();
+      return;
+    }
+    egg28Audio.currentTime = 0;
+    setEgg28Playing(true);
+    duckBgm(true);
+    var ep28 = egg28Audio.play();
+    if (ep28 && ep28.catch) ep28.catch(function () {
+      setEgg28Playing(false); duckBgm(false);
+    });
+    hm('c0', 'egg', 'gallery');
+  }
+  if (eggBtnHead) eggBtnHead.addEventListener('click', function (e) { e.stopPropagation(); toggleEgg(); });
+  if (eggBtnLb) eggBtnLb.addEventListener('click', function (e) { e.stopPropagation(); toggleEgg28(); });
   eggAudio.addEventListener('ended', function () { setEggPlaying(false); duckBgm(false); });
   eggAudio.addEventListener('error', function () { setEggPlaying(false); duckBgm(false); });
+  egg28Audio.addEventListener('ended', function () { setEgg28Playing(false); duckBgm(false); });
+  egg28Audio.addEventListener('error', function () { setEgg28Playing(false); duckBgm(false); });
 
   var egg2Audio = document.getElementById('egg2Audio');
   var egg2Btn = document.getElementById('egg2Btn');
@@ -2744,6 +2793,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       applyAnim(dir);
     }
     lbCount.textContent = (lbIndex + 1) + ' / ' + lbList.length;
+    syncEgg28Button();
   }
   function navLB(d) {
     lbIndex = (lbIndex + d + lbList.length) % lbList.length;
@@ -2763,6 +2813,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       lightboxImg.classList.remove('lb-in-r', 'lb-in-l');
     }
     lbCount.textContent = (lbIndex + 1) + ' / ' + lbList.length;
+    syncEgg28Button();
     lightbox.classList.remove('hidden');
     hm('c0', 'lb_open', 'gallery');
     setStage('p06');
@@ -2923,7 +2974,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   document.getElementById('lbNext').addEventListener('click', function (e) { e.stopPropagation(); navLB(1); });
 
   lightbox.addEventListener('click', function (e) {
-    if (!e.target.closest('img') && !e.target.closest('.lb-nav') && !e.target.closest('.lb-empty') && !e.target.closest('.egg-wrap--lb')) { lightbox.classList.add('hidden'); resumeViewStage(); navPushSoon(); }
+    if (!e.target.closest('img') && !e.target.closest('.lb-nav') && !e.target.closest('.lb-empty') && !e.target.closest('.egg-wrap--lb')) { stopEgg28(); lightbox.classList.add('hidden'); resumeViewStage(); navPushSoon(); }
   });
 
   var touchX = null;
@@ -2940,7 +2991,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (lightbox.classList.contains('hidden')) return;
     if (e.key === 'ArrowLeft') navLB(-1);
     else if (e.key === 'ArrowRight') navLB(1);
-    else if (e.key === 'Escape') { lightbox.classList.add('hidden'); resumeViewStage(); navPushSoon(); }
+    else if (e.key === 'Escape') { stopEgg28(); lightbox.classList.add('hidden'); resumeViewStage(); navPushSoon(); }
   });
 
   document.addEventListener('visibilitychange', function () {
