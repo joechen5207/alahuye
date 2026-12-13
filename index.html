@@ -1374,7 +1374,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   var filmBox = document.getElementById('filmBox');
   // 片头期间：主片容器隐藏、暂停、静音；片头播完才切主片
   // [rebuild fix] ended 不触发/解码失败时超时兜底强制切换，避免主片黑屏
-  var introTimer = null, introSwitched = true;
+  var introTimer = null, introSwitched = true, introPlayRejects = 0;
   /* 按小视频剩余时长重武装超时切换（恢复/续播/卡顿后都用剩余量，不从头算） */
   function armIntroTimer() {
     if (introTimer) { clearTimeout(introTimer); introTimer = null; }
@@ -1406,8 +1406,21 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (p && p.catch) p.catch(function () { showFilmPlayBtn(); });
     hm('c0', 'e21', 'player');
   }
+  /* 小视频 play() 反复被拒（自动播放拦截后用户点 ▶ 仍拒，多半源坏/解码失败）：
+     第一次停下等点按不跳过，第二次直接切主片，不许在 ▶ 上无限循环卡死 */
+  function handleIntroPlayReject() {
+    if (introSwitched) return;
+    if (typeof curView !== 'undefined' && curView !== 'player') return;
+    if (typeof voiceIntroActive !== 'undefined' && voiceIntroActive) return;
+    introPlayRejects++;
+    if (introTimer) { clearTimeout(introTimer); introTimer = null; }
+    if (introPlayRejects >= 2) { switchToFilm(); return; }
+    var b = document.getElementById('introPlayBtn');
+    if (b) b.style.display = '';
+  }
   function showIntro() {
     introSwitched = false;
+    introPlayRejects = 0;
     if (typeof resetFilmSkip === 'function') resetFilmSkip();
     filmBox.classList.add('off');
     introBox.classList.remove('off');
@@ -1420,12 +1433,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     intro.muted = false;
     var p = intro.play();
     armIntroTimer(); /* 已发起播放才武装，覆盖首帧前卡顿；被拦截下面清掉 */
-    if (p && p.catch) p.catch(function () {
-      /* 报幕后自动播放可能被拦截：停在小视频等点按，绝不跳过小视频直进主片 */
-      if (introTimer) { clearTimeout(introTimer); introTimer = null; }
-      var b = document.getElementById('introPlayBtn');
-      if (b) b.style.display = '';
-    });
+    if (p && p.catch) p.catch(handleIntroPlayReject); /* 首次被拒停等点按，反复被拒切主片 */
   }
   var introPlayBtn = document.getElementById('introPlayBtn');
   if (introPlayBtn) introPlayBtn.addEventListener('click', function () {
@@ -1434,14 +1442,12 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     intro.muted = false;
     var p = intro.play();
     armIntroTimer(); /* 点播后才武装超时切换 */
-    if (p && p.catch) p.catch(function () {
-      if (introTimer) { clearTimeout(introTimer); introTimer = null; }
-      introPlayBtn.style.display = '';
-    });
+    if (p && p.catch) p.catch(handleIntroPlayReject);
   });
   intro.addEventListener('playing', function () {
     if (typeof voiceIntroActive !== 'undefined' && voiceIntroActive) { try { intro.pause(); intro.muted = true; intro.volume = 0; } catch (e) {} return; }
     if (introPlayBtn) introPlayBtn.style.display = 'none';
+    introPlayRejects = 0; /* 真播起来了，之前的被拒不累计到下一轮 */
     if (!introSwitched) armIntroTimer(); /* 续播/卡顿恢复后按剩余时长重武装 */
   });
   intro.addEventListener('ended', switchToFilm);
@@ -2048,6 +2054,8 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       }
       if (curOv === 'ov1' && snap.ov !== 'ov1' && typeof stopBdayLoop === 'function') stopBdayLoop();
       if (snap.ov) {
+        /* 再看一遍后系统返回到片尾弹窗：主片不许在弹窗底下继续播 */
+        if (curView === 'player') { try { film.pause(); } catch (e) {} }
         if (curOv !== snap.ov) {
           if (curOv === 'ovLetter') { try { letterAudio.pause(); } catch (e) {} duckBgm(false); }
           showOv(document.getElementById(snap.ov));
@@ -2224,6 +2232,9 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     setMusic(musicForView(name));
     if (name === 'cover' && coverDone && !restoring) { startBdayLoop(); } else { stopBdayLoop(); }
     if (name === 'cover') scheduleFilmPreload(600); /* 菜单阶段开始下主片 */
+    /* 速通进菜单时首次校时还没成功：重试不放弃，迟到校时发现未到点照样回锁 */
+    if (name === 'cover' && typeof clockCalSuccess === 'boolean' && !clockCalSuccess &&
+        typeof scheduleClockRetry === 'function') scheduleClockRetry();
     if (name === 'gallery') scheduleFilmPreload();
     saveProgress();
     navPushSoon();
@@ -2359,13 +2370,14 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (clockSettled || lockBypassed) { cb(); return; }
     clockWaiters.push(cb);
   }
-  /* 锁定流程期间（锁定页/密码门/consent）校时失败必须持续重试到成功：
+  /* 首次校时成功前，校时失败必须持续重试到成功，不分视图：
      只失败一次就放弃的话，设备时钟偏慢时零点过了也永不解锁，
-     偏快时又靠设备时间抢跑进门。进内容区后不再为首次校时打转。 */
+     偏快时又靠设备时间抢跑——哪怕已速通进 cover/内容区也不放弃，
+     迟到的校时结果经 settleClock 复查，未到点全量回锁。 */
   function clockRetryWanted() {
     if (lockBypassed) return false;
     if (curView === 'lockGate' || isTimeLocked()) return true;
-    return !clockCalSuccess && (curView === 'gate' || curView === 'consent');
+    return !clockCalSuccess;
   }
   function scheduleClockRetry(allowOnce) {
     if (clockRecalRetryTimer || lockBypassed) return;
@@ -2399,8 +2411,8 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       if (abortTimer) { clearTimeout(abortTimer); abortTimer = null; }
       clockCalibrating = false;
       settleClock();
-      /* 锁定流程期间持续重试到成功（每次失败都再排下一次，不设次数上限）；
-         内容区强制重校失败（亮屏瞬间网络还没回来常见）保留原来的一次重试。 */
+      /* 首次校时成功前持续重试到成功（每次失败都再排下一次，不设次数上限，
+         进 cover 后也一样）；已成功后的强制重校失败保留原来的一次重试。 */
       if (clockRetryWanted() || (force && !isRetry)) scheduleClockRetry(force && !isRetry);
     }
     /* fetch 必须带超时中止：弱网下 HEAD 可能永久挂起，clockCalibrating
@@ -2498,6 +2510,11 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (typeof resetFilmSkip === 'function') resetFilmSkip();
     if (typeof stopBdayLoop === 'function') stopBdayLoop();
     try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); } catch (e) {}
+    try { if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch (e) {}
+    /* iOS 原生视频全屏是挂在 video 元素上的，document 那套退不掉 */
+    [film, intro].forEach(function (v) {
+      try { if (v && v.webkitDisplayingFullscreen && v.webkitExitFullscreen) v.webkitExitFullscreen(); } catch (e) {}
+    });
     lockBypassBox.classList.remove('show');
     pwd.value = ''; pwdErr.classList.remove('show');
     lockPwd.value = '';
@@ -2841,9 +2858,9 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
         intro.muted = true; intro.volume = 0; intro.setAttribute('muted', '');
         var pp = intro.play();
         if (pp && pp.then) pp.then(function () {
-            /* 预解锁回调迟到（报幕已结束、小视频已正式有声播放）时绝不 pause/归零，
-               否则会把正在播的小视频掐停；报幕期间/中止回 ready 时仍照常停住防漏声 */
-            if (!voiceIntroActive && !intro.muted) return;
+            /* 预解锁回调迟到按视图判：还在 ready（报幕中/中止回 ready）才停住防漏声；
+               已进 player 正式播放或已离开去别的视图，绝不 pause/归零掐停小视频 */
+            if (curView !== 'ready') return;
             intro.pause(); try { intro.currentTime = 0; } catch (e) {}
           }).catch(function () {});
         else { intro.pause(); }
@@ -3589,10 +3606,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
         /* 切后台时清了 introTimer，回前台续播必须重武装，
            不能只指望 'playing' 事件（微信里续播未必再触发） */
         armIntroTimer();
-        if (ip && ip.then) ip.then(function () { armIntroTimer(); }).catch(function () {
-          if (introTimer) { clearTimeout(introTimer); introTimer = null; }
-          if (introPlayBtn) introPlayBtn.style.display = '';
-        });
+        if (ip && ip.then) ip.then(function () { armIntroTimer(); }).catch(handleIntroPlayReject);
       }
     }
   });
