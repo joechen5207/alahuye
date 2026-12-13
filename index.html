@@ -2055,7 +2055,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (target.view !== 'lockGate' && typeof isTimeLocked === 'function' && isTimeLocked()) {
       /* 未到零点（且非后台放行）：系统返回不许回 gate/consent/菜单绕过时间锁 */
       try { history.pushState({ h5nav: navStack.length }, ''); } catch (e) {}
-      if (curView !== 'lockGate') { show('lockGate'); startLockTimer(); }
+      if (curView !== 'lockGate') returnToLock();
       return;
     }
     if (target.view === 'lockGate' && progressState.unlocked) {
@@ -2216,19 +2216,30 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     '我怀疑你在尝试我到底设了多少提示词。',
     '你的生日我还要说多少次？<br>你的生日你要是不知道，你就来问我'
   ];
+  var pwdVerifying = false;
   function tryVerify() {
+    if (pwdVerifying) return;
+    pwdVerifying = true;
     _match(0, pwd.value.trim()).then(function (ok) {
-    if (ok && isTimeLocked()) {
-      /* 校时后未到零点：密码对也不进菜单，回锁定页等（后台放行除外） */
-      pwdErr.classList.remove('show');
-      show('lockGate'); startLockTimer();
-    } else if (ok) {
-      progressState.pwdOk = true;
-      pwdErr.classList.remove('show');
-      hm('c0', 'e22', 'consent');
-      hm('c0', 'e02', 'm3', pwdAttempt);
-      show('consent');
+    if (ok) {
+      /* 校时未定版前不放行密码门：设备时钟偏快时抢跑输对密码也不能进，
+         等网络校时定版（或超时兜底用设备时间）后再判定锁/放行 */
+      whenClockSettled(function () {
+        pwdVerifying = false;
+        if (isTimeLocked()) {
+          /* 校时后未到零点：密码对也不进菜单，回锁定页等（后台放行除外） */
+          pwdErr.classList.remove('show');
+          returnToLock();
+        } else {
+          progressState.pwdOk = true;
+          pwdErr.classList.remove('show');
+          hm('c0', 'e22', 'consent');
+          hm('c0', 'e02', 'm3', pwdAttempt);
+          show('consent');
+        }
+      });
     } else {
+      pwdVerifying = false;
       pwdAttempt++;
       hm('c0', 'e07', 'm3', pwdAttempt);
       var msg = pwdMsgs[Math.min(pwdAttempt, pwdMsgs.length) - 1];
@@ -2245,9 +2256,11 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   pwd.addEventListener('keydown', function (e) { if (e.key === 'Enter') tryVerify(); });
 
   document.getElementById('consentYes').addEventListener('click', function () {
-    if (isTimeLocked()) { show('lockGate'); startLockTimer(); return; }
-    hm('c0', 'consent_start', 'cover');
-    show('cover');
+    whenClockSettled(function () {
+      if (isTimeLocked()) { returnToLock(); return; }
+      hm('c0', 'consent_start', 'cover');
+      show('cover');
+    });
   });
 
   /* ===== 时间锁：2027-01-18 00:00:00（北京时间）准时解锁 ===== */
@@ -2273,41 +2286,114 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   }
   function stopLockTimer() { if (lockTimer) { clearInterval(lockTimer); lockTimer = null; } }
   /* 网络校时：同源 HEAD 读 Date 头估算设备时钟偏差，解锁判定以校准时间为准；
-     只校一次、异步不阻塞渲染，失败回退设备时间。 */
+     只校一次、异步不阻塞渲染，失败回退设备时间。
+     定版（clockSettled）前密码门不放行；HEAD 超时未回则先按设备时间定版兜底，
+     迟到的校时结果仍应用——若校准后未到点，照样全量清理回锁定页。 */
   var clockOffset = 0, clockCalibrated = false;
+  var clockSettled = false, clockWaiters = [], clockSettleTimer = null;
   function calibratedNow() { return Date.now() + clockOffset; }
+  function clockSettleCheck() {
+    if (lockBypassed) return;
+    if (curView === 'lockGate') refreshCountdown();
+    else if (curView && isTimeLocked()) returnToLock();
+  }
+  function settleClock() {
+    if (!clockSettled) {
+      clockSettled = true;
+      if (clockSettleTimer) { clearTimeout(clockSettleTimer); clockSettleTimer = null; }
+      var waiters = clockWaiters; clockWaiters = [];
+      waiters.forEach(function (cb) { cb(); });
+    }
+    clockSettleCheck(); /* 超时兜底后迟到的校时结果也要复查回锁 */
+  }
+  function whenClockSettled(cb) {
+    if (clockSettled || lockBypassed) { cb(); return; }
+    clockWaiters.push(cb);
+  }
   function calibrateClock() {
-    if (clockCalibrated || !window.fetch || !/^https?:$/.test(location.protocol)) return;
+    if (clockCalibrated) return;
     clockCalibrated = true;
+    if (!window.fetch || !/^https?:$/.test(location.protocol)) { settleClock(); return; }
+    /* 超时兜底：弱网 HEAD 迟迟不回不能把密码门堵死，先按设备时间定版 */
+    clockSettleTimer = setTimeout(settleClock, 4000);
     var t0 = Date.now();
     fetch(location.href, { method: 'HEAD', cache: 'no-store' }).then(function (r) {
       var dateHeader = r.headers.get('Date');
-      if (!dateHeader) return;
+      if (!dateHeader) { settleClock(); return; }
       var serverMs = Date.parse(dateHeader);
-      if (!isFinite(serverMs)) return;
+      if (!isFinite(serverMs)) { settleClock(); return; }
       var t1 = Date.now();
-      /* Date 头只有秒级精度，取往返中点估算 */
-      var offset = serverMs + 500 + (t1 - t0) / 2 - t1;
-      if (Math.abs(offset) > 30 * 86400 * 1000) return; /* 偏差离谱视为不可信 */
-      clockOffset = offset;
-      hm('c0', 'e11', 'p01', Math.round(offset / 1000));
-      if (curView === 'lockGate') {
-        refreshCountdown();
-      } else if (curView && isTimeLocked()) {
-        /* 设备时钟偏快导致提前放行：校准后未到点，不管已走到
-           gate/consent/菜单哪一步都回到锁定页，不许抢跑绕锁 */
-        show('lockGate'); startLockTimer();
-      }
-    }).catch(function () {});
+      /* Date 头只有秒级精度，取往返中点估算。
+         偏差再大也采信：设备时钟被改快几十天正是要防的绕锁手法，
+         丢弃大偏差等于把锁交给设备时钟。 */
+      clockOffset = serverMs + 500 + (t1 - t0) / 2 - t1;
+      hm('c0', 'e11', 'p01', Math.round(clockOffset / 1000));
+      settleClock();
+    }).catch(function () { settleClock(); });
   }
   function refreshCountdown() {
     var remain = OPEN_AT - calibratedNow();
-    if (remain <= 0) { stopLockTimer(); progressState.unlocked = true; hm('c0', 'e02', 'm1'); show('gate'); return; }
+    if (remain <= 0) {
+      /* 设备时钟已过零点但校时未定版：先停在锁定页等定版，不许抢跑进密码门 */
+      if (!clockSettled && !lockBypassed) { lockCountdown.textContent = fmtCountdown(0); return; }
+      stopLockTimer(); progressState.unlocked = true; hm('c0', 'e02', 'm1'); show('gate'); return;
+    }
     lockCountdown.textContent = fmtCountdown(remain);
   }
   function startLockTimer() {
     stopLockTimer(); refreshCountdown();
-    if (isTimeLocked()) lockTimer = setInterval(refreshCountdown, 1000);
+    if (isTimeLocked() || !clockSettled) lockTimer = setInterval(refreshCountdown, 1000);
+  }
+  /* 回锁定页全量清理：校时发现未到点时，不管已抢跑到哪一步，
+     上层弹窗/报幕/灯箱/全部音频/定时器一律清掉，导航栈重置为锁定页一帧，
+     不许弹窗浮在锁定页上、声音残留，或按系统返回又回到菜单绕锁。 */
+  function returnToLock() {
+    if (typeof voiceIntroActive !== 'undefined' && voiceIntroActive && window.__abortVoiceIntro) {
+      window.__abortVoiceIntro(); /* 停报幕声/猴子、藏报幕层、解除 BGM 硬停 */
+    }
+    musicWant = null; musicDucked = false;
+    if (typeof releaseHardStopMusic === 'function') releaseHardStopMusic();
+    settleOv();
+    [ov1, ov2, ov3, ov4, ov5, ov6, ov7, ov8, ov9, ovLetter].forEach(function (o) { o.classList.add('hidden'); });
+    curOv = null;
+    var lb = document.getElementById('lightbox');
+    if (lb) lb.classList.add('hidden');
+    if (typeof stopEgg28 === 'function') stopEgg28();
+    if (typeof voiceIntroEl !== 'undefined' && voiceIntroEl) voiceIntroEl.classList.add('hidden');
+    if (introTimer) { clearTimeout(introTimer); introTimer = null; }
+    introSwitched = true;
+    if (typeof egg2Timer !== 'undefined' && egg2Timer) { clearTimeout(egg2Timer); egg2Timer = null; }
+    if (typeof egg3Timer !== 'undefined' && egg3Timer) { clearTimeout(egg3Timer); egg3Timer = null; }
+    if (typeof egg2Done !== 'undefined') egg2Done = false;
+    if (typeof egg3Done !== 'undefined') egg3Done = false;
+    [film, intro,
+     typeof introVoice !== 'undefined' ? introVoice : null,
+     typeof voiceMonkey !== 'undefined' ? voiceMonkey : null,
+     typeof eggAudio !== 'undefined' ? eggAudio : null,
+     typeof egg28Audio !== 'undefined' ? egg28Audio : null,
+     typeof egg2Audio !== 'undefined' ? egg2Audio : null,
+     typeof egg3Audio !== 'undefined' ? egg3Audio : null,
+     typeof letterAudio !== 'undefined' ? letterAudio : null
+    ].forEach(function (a) { if (a) { try { a.pause(); } catch (e) {} } });
+    if (typeof setEggPlaying === 'function') setEggPlaying(false);
+    if (typeof setEgg28Playing === 'function') setEgg28Playing(false);
+    if (typeof egg2Btn !== 'undefined' && egg2Btn) egg2Btn.classList.remove('playing');
+    if (typeof ov4Wave !== 'undefined' && ov4Wave) ov4Wave.style.display = 'none';
+    if (typeof resetOv5 === 'function') resetOv5();
+    if (typeof resetFilmSkip === 'function') resetFilmSkip();
+    if (typeof stopBdayLoop === 'function') stopBdayLoop();
+    try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); } catch (e) {}
+    lockBypassBox.classList.remove('show');
+    pwd.value = ''; pwdErr.classList.remove('show');
+    progressState.unlocked = false; progressState.pwdOk = false;
+    show('lockGate');
+    startLockTimer();
+    try { localStorage.removeItem(PROGRESS_KEY); } catch (e) {}
+    /* 导航栈重置：show() 排的 navPush 一并取消，只留锁定页一帧，
+       系统返回只能拦在根部，回不到回锁前的菜单/弹窗快照 */
+    if (navPushTimer) { clearTimeout(navPushTimer); navPushTimer = null; }
+    navStack = [navSnapshot()];
+    updateMuteVisibility();
   }
 
   /* 标题点击计数（自测入口） */
@@ -2475,13 +2561,13 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   function playVoiceIntro() {
     hardStopMusic(); /* 报幕全程 BGM 硬停，不靠淡出 */
     try { intro.pause(); intro.muted = true; intro.volume = 0; intro.setAttribute('muted', ''); try { intro.currentTime = 0; } catch (e2) {} } catch (e) {}
-    var done = false, raf = null, timer = null;
+    var done = false, raf = null, timer = null, pendingFinishHidden = false;
     var canvas = document.getElementById('voiceRoad');
     var ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
     var startT = performance.now();
     var durMs = (isFinite(introVoice.duration) && introVoice.duration > 0) ? introVoice.duration * 1000 : 10560;
     function finish() {
-      if (done) return; done = true;
+      if (done) return; done = true; pendingFinishHidden = false;
       window.__pauseVoiceIntro = null; window.__resumeVoiceIntro = null;
       voiceIntroActive = false;
       if (raf) cancelAnimationFrame(raf);
@@ -2493,6 +2579,17 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       releaseHardStopMusic();
       updateMuteVisibility();
       startPlayer();
+    }
+    /* ended/error/超时推进入口：后台触发不许直接进 player，
+       冻结报幕并记待推进，回前台续播时再 finish（不重播整段） */
+    function finishFromMedia() {
+      if (done) return;
+      if (document.hidden) {
+        pendingFinishHidden = true;
+        if (window.__pauseVoiceIntro) window.__pauseVoiceIntro();
+        return;
+      }
+      finish();
     }
     /* play() 被拒：后台时多半是切后台暂停打断的，不许 finish 推进到 player，
        冻结报幕等回前台续播；前台被拒才直接进片头不卡死 */
@@ -2585,10 +2682,12 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       try { voiceMonkey.pause(); } catch (e) {}
     };
     window.__resumeVoiceIntro = function () {
-      if (done || !voicePausedAt || !voiceIntroActive) return;
+      if (done || !voiceIntroActive) return;
+      if (pendingFinishHidden) { finish(); return; } /* 后台已播完/出错，回前台直接推进 */
+      if (!voicePausedAt) return;
       startT += performance.now() - voicePausedAt;
       voicePausedAt = null;
-      timer = setTimeout(finish, voiceRemainingMs);
+      timer = setTimeout(finishFromMedia, voiceRemainingMs);
       try { var mp2 = voiceMonkey.play(); if (mp2 && mp2.catch) mp2.catch(function () {}); } catch (e) {}
       introVoice.muted = false;
       var rp = introVoice.play();
@@ -2597,9 +2696,9 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     try { voiceMonkey.currentTime = 0; var mp = voiceMonkey.play(); if (mp && mp.catch) mp.catch(function () {}); } catch (e) {}
     introVoice.muted = false;
     hardStopMusic();
-    timer = setTimeout(finish, durMs + 3000);
-    introVoice.onended = finish;
-    introVoice.onerror = finish;
+    timer = setTimeout(finishFromMedia, durMs + 3000);
+    introVoice.onended = finishFromMedia;
+    introVoice.onerror = finishFromMedia;
     try { introVoice.currentTime = 0; } catch (e) {}
     var p = introVoice.play();
     if (p && p.catch) p.catch(onVoicePlayReject);
@@ -2952,6 +3051,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   }
   var egg3Timer = null, egg3Done = false;
   function egg3Advance() {
+    if (document.hidden) return; /* 后台 ended/error/超时不推进，切回前台由 ov5 复位重选 */
     if (egg3Done || ov5.classList.contains('hidden')) return;
     egg3Done = true;
     try { egg3Audio.pause(); } catch (e) {} /* 超时推进时原语音可能还在响，必须掐掉 */
