@@ -4246,11 +4246,11 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       if (isWeChat) {
         track('wechat');
         var fallbackTip = function () {
-          showTip('微信里加不了日历。<br>点右上角「…」在浏览器打开，再点一次「零点提醒我」；<br>或者长按复制 alahuye.com，自己设个 1 月 18 日零点的提醒。');
+          showTip('sorry～微信打开的话，可是没有办法加日历的');
         };
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(PAGE_URL).then(function () {
-            showTip('微信里加不了日历，链接已复制。<br>点右上角「…」在浏览器打开，再点一次「零点提醒我」；<br>或者自己设个 1 月 18 日零点的提醒。');
+            showTip('sorry～微信打开的话，可是没有办法加日历的');
           }).catch(fallbackTip);
         } else {
           fallbackTip();
