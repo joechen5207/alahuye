@@ -905,7 +905,7 @@
   window.addEventListener('orientationchange', queueDraw);
 })();
 </script>
-<button id="globalMute" aria-label="背景音乐开关" title="背景音乐">♪</button>
+<button id="globalMute" aria-label="音乐开关" title="音乐">♪</button>
   <div id="entryGate"><button class="px-btn primary entry-btn" type="button">ENTER</button></div>
 
   <!-- 视图 0：密码门 -->
@@ -1572,14 +1572,32 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   function resumeViewStage() {
     if (curView) setStage(viewStage(curView), false);
   }
+  /* iOS 来电/Siri/息屏后 AudioContext 会进非标准 'interrupted' 状态，
+     只认 'suspended' 的话回前台 BGM/生日歌/清唱增益全哑：非 running 一律 resume */
+  function resumeAudioCtx() {
+    if (!audioCtx || audioCtx.state === 'running') return;
+    try {
+      var rp = audioCtx.resume();
+      if (rp && rp.catch) rp.catch(function () {});
+    } catch (e) {}
+  }
   function ensureAudio() {
     try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        audioCtx.onstatechange = function () {
+          if (audioCtx.state !== 'running' && !document.hidden) resumeAudioCtx();
+        };
+      }
+      resumeAudioCtx();
     } catch (e) {}
   }
   document.addEventListener('pointerdown', ensureAudio);
   document.addEventListener('click', ensureAudio);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) resumeAudioCtx();
+  });
+  window.addEventListener('pageshow', resumeAudioCtx);
 
   /* ===== 全站音乐管理器：单通道交叉淡化，任何时刻最多一首背景乐在响 =====
      音乐线：锁定页 Vienna(lock_bgm) → 密码门/A NOTE/主菜单 This Is the Age(bgm)
@@ -1734,25 +1752,41 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   }
   document.addEventListener('pointerdown', musicFirstGesture, true);
   document.addEventListener('touchstart', musicFirstGesture, { capture: true, passive: true });
+  /* 静音管 BGM + 合成生日歌（bdayMaster 增益跟随 musicMuted，静音时歌照常
+     推进只是无声，取消静音从当前小节恢复）；视频/彩蛋语音/清唱不受影响 */
+  function applyBdayMute() {
+    if (typeof bdayMaster === 'undefined' || !bdayMaster || !audioCtx) return;
+    try {
+      var now = audioCtx.currentTime;
+      bdayMaster.gain.cancelScheduledValues(now);
+      bdayMaster.gain.setValueAtTime(bdayMaster.gain.value, now);
+      bdayMaster.gain.linearRampToValueAtTime(musicMuted ? 0 : 1, now + 0.08);
+    } catch (e) {}
+  }
+  function setMusicMuted(muted, report) {
+    musicMuted = !!muted;
+    var lb = document.getElementById('lockBgmBtn');
+    if (lb) {
+      lb.classList.toggle('muted', musicMuted);
+      lb.setAttribute('aria-pressed', musicMuted ? 'true' : 'false');
+    }
+    var gm = document.getElementById('globalMute');
+    if (gm) { gm.textContent = musicMuted ? '✕' : '♪'; gm.style.opacity = musicMuted ? '.55' : '1'; }
+    if (report) hm('c0', 'e06', musicMuted ? 'mute' : 'unmute');
+    if (!musicMuted) { musicInteracted = true; ensureAudio(); }
+    syncMusic();
+    applyBdayMute(); /* 生日歌增益跟随：静音压 0、取消拉回当前小节，不重播 */
+  }
   /* 锁定页喇叭：全局静音开关 */
   (function () {
     var btn = document.getElementById('lockBgmBtn');
     if (!btn) return;
-    btn.addEventListener('click', function () {
-      musicMuted = !musicMuted;
-      btn.classList.toggle('muted', musicMuted);
-      btn.setAttribute('aria-pressed', musicMuted ? 'true' : 'false');
-      hm('c0', 'e06', musicMuted ? 'mute' : 'unmute');
-      if (!musicMuted) { musicInteracted = true; ensureAudio(); }
-      syncMusic();
-    });
+    btn.addEventListener('click', function () { setMusicMuted(!musicMuted, true); });
   })();
 
-  /* 全局背景乐静音（左上角）：只管 BGM，视频/彩蛋/信不受影响（2026-12-13） */
+  /* 全局静音（右上角）：管 BGM + 生日歌，视频/彩蛋/信不受影响 */
   (function(){ var b=document.getElementById('globalMute'); if(!b) return;
-    b.addEventListener('click',function(){ musicMuted=!musicMuted; b.textContent=musicMuted?'✕':'♪'; b.style.opacity=musicMuted?'.55':'1';
-      var lb=document.getElementById('lockBgmBtn'); if(lb) lb.classList.toggle('muted',musicMuted);
-      if(!musicMuted){ musicInteracted=true; ensureAudio(); } syncMusic(); }); })();
+    b.addEventListener('click',function(){ setMusicMuted(!musicMuted, false); }); })();
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
       Object.keys(musicTracks).forEach(function (k) { musicFadeOut(musicTracks[k], 0.3); });
@@ -1895,12 +1929,13 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     }
   }
 
-  /* 静音按钮只在有背景乐的普通视图出现；弹窗/贺信/报幕/播放/展览一律隐藏，
-     免得看信时点了没反应以为按钮坏了 */
+  /* 静音按钮只在它真能管住声音时出现：有背景乐的普通视图 + 生日歌响着的
+     ov1/ov2/ov3；其余弹窗/贺信/报幕/播放/展览隐藏，免得点了没反应以为按钮坏了 */
   function updateMuteVisibility() {
     var gm = document.getElementById('globalMute');
     if (!gm) return;
-    var hide = curView === 'player' || curView === 'gallery' || !!curOv ||
+    var bdayOv = curOv === 'ov1' || curOv === 'ov2' || curOv === 'ov3';
+    var hide = curView === 'player' || curView === 'gallery' || (!!curOv && !bdayOv) ||
       (typeof voiceIntroActive !== 'undefined' && voiceIntroActive);
     gm.style.display = hide ? 'none' : 'flex';
   }
@@ -2001,11 +2036,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       }
       /* 离开 ov4/ov5/ov1：停语音/生日歌并清定时器，不许在下一页继续响 */
       if (curOv === 'ov4' && snap.ov !== 'ov4') {
-        if (typeof egg2Timer !== 'undefined' && egg2Timer) { clearTimeout(egg2Timer); egg2Timer = null; }
-        if (typeof egg2Audio !== 'undefined' && egg2Audio) { try { egg2Audio.pause(); } catch (e) {} }
-        if (typeof egg2Btn !== 'undefined' && egg2Btn) egg2Btn.classList.remove('playing');
-        if (typeof ov4Wave !== 'undefined' && ov4Wave) ov4Wave.style.display = 'none';
-        duckBgm(false);
+        if (typeof stopEgg2 === 'function') stopEgg2(); /* 清 egg2Playing/代次，不留残留推进 */
       }
       if (curOv === 'ov5' && snap.ov !== 'ov5') {
         if (typeof egg3Timer !== 'undefined' && egg3Timer) { clearTimeout(egg3Timer); egg3Timer = null; }
@@ -2021,11 +2052,8 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
              会让语音播完也不推进、ov5 还停在波形页没按钮 */
           if (snap.ov === 'ov4') {
             egg2Done = false;
-            if (typeof egg2Timer !== 'undefined' && egg2Timer) { clearTimeout(egg2Timer); egg2Timer = null; }
-            if (typeof egg2Audio !== 'undefined' && egg2Audio) { try { egg2Audio.pause(); egg2Audio.currentTime = 0; } catch (e) {} }
-            if (typeof egg2Btn !== 'undefined' && egg2Btn) egg2Btn.classList.remove('playing');
-            if (typeof ov4Wave !== 'undefined' && ov4Wave) ov4Wave.style.display = 'none';
-            duckBgm(false);
+            if (typeof stopEgg2 === 'function') stopEgg2();
+            if (typeof egg2Audio !== 'undefined' && egg2Audio) { try { egg2Audio.currentTime = 0; } catch (e) {} }
           }
           if (snap.ov === 'ov5') {
             egg3Done = false;
@@ -2148,6 +2176,9 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
 
   function showOv(ov) {
     if (ov && ov.id === 'ov1') preloadLetterAudio(); /* 彩蛋链开始时兜底预加载清唱 */
+    /* 离开 ov4 的所有出口统一清 egg2Playing/代次/定时器，
+       不许迟到的 ended/超时在别的弹窗上推进或叠音 */
+    if (curOv === 'ov4' && ov && ov.id !== 'ov4' && typeof stopEgg2 === 'function') stopEgg2();
     settleOv();
     [ov1, ov2, ov3, ov4, ov5, ov6, ov7, ov8, ov9, ovLetter].forEach(function (o) { o.classList.add('hidden'); });
     ov.classList.remove('hidden');
@@ -2160,6 +2191,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     navPushSoon();
   }
   function hideAllOv() {
+    if (curOv === 'ov4' && typeof stopEgg2 === 'function') stopEgg2();
     settleOv();
     [ov1, ov2, ov3, ov4, ov5, ov6, ov7, ov8, ov9, ovLetter].forEach(function (o) { o.classList.add('hidden'); });
     curOv = null;
@@ -2290,11 +2322,16 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   }
   function stopLockTimer() { if (lockTimer) { clearInterval(lockTimer); lockTimer = null; } }
   /* 网络校时：同源 HEAD 读 Date 头估算设备时钟偏差，解锁判定以校准时间为准；
-     只校一次、异步不阻塞渲染，失败回退设备时间。
+     异步不阻塞渲染，失败回退设备时间。
      定版（clockSettled）前密码门不放行；HEAD 超时未回则先按设备时间定版兜底，
-     迟到的校时结果仍应用——若校准后未到点，照样全量清理回锁定页。 */
+     迟到的校时结果仍应用——若校准后未到点，照样全量清理回锁定页。
+     息屏冻结（P0）：iOS 息屏/切后台期间 performance.now() 不推进，单调锚会
+     停在息屏前——零点前息屏、零点后亮屏，倒计时还剩几小时、永不解锁。
+     所以回前台/pageshow 必须重新向服务器校时换锚（只认服务器时间，
+     不用 Date.now() 补差，那等于把锁交回可改的设备时钟）。 */
   var clockOffset = 0, clockCalibrated = false;
   var clockSettled = false, clockWaiters = [], clockSettleTimer = null;
+  var clockCalibrating = false, clockLastCalWall = 0, clockRecalRetryTimer = null;
   /* 单调时钟锚定：校准时刻的 epoch 锚在 performance.now() 上推进，
      之后设备时钟被改快/改慢都不影响解锁判定（Date.now()+offset 会被改钟绕过）。
      校时前先锚设备时间，校时成功后换锚服务器时间；超时兜底保留原锚，
@@ -2319,19 +2356,42 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (clockSettled || lockBypassed) { cb(); return; }
     clockWaiters.push(cb);
   }
-  function calibrateClock() {
-    if (clockCalibrated) return;
+  function calibrateClock(force, isRetry) {
+    if (lockBypassed) return; /* 后台放行不校时，不许校时把人打回锁定页 */
+    if (clockCalibrating) return;
+    if (!force && clockCalibrated) return;
+    /* 回前台与 pageshow 常连着触发：10 秒内刚校过就别重复 HEAD。
+       节流用墙钟 Date.now()——息屏期间它照常走，亮屏时差值足够大不会误拦；
+       单调时钟息屏冻结，用它节流恰好把该校的那次拦掉。 */
+    if (force && !isRetry && clockCalibrated && Date.now() - clockLastCalWall < 10000) return;
     clockCalibrated = true;
+    if (clockRecalRetryTimer) { clearTimeout(clockRecalRetryTimer); clockRecalRetryTimer = null; }
     if (!window.fetch || !/^https?:$/.test(location.protocol)) { settleClock(); return; }
-    /* 超时兜底：弱网 HEAD 迟迟不回不能把密码门堵死，先按设备时间定版 */
-    clockSettleTimer = setTimeout(settleClock, 4000);
+    clockCalibrating = true;
+    clockLastCalWall = Date.now();
+    /* 超时兜底：弱网 HEAD 迟迟不回不能把密码门堵死，先按设备时间定版。
+       已定版后的强制重校不再动 settled，密码门不被重校堵住。 */
+    if (!clockSettled && !clockSettleTimer) clockSettleTimer = setTimeout(settleClock, 4000);
     var t0 = performance.now();
+    function calFail() {
+      clockCalibrating = false;
+      settleClock();
+      /* 强制重校失败（亮屏瞬间网络还没回来常见）：5 秒后在前台重试一次，
+         仍失败就等下次回前台；旧锚只会偏慢，不会提前解锁，安全方向。 */
+      if (force && !isRetry && !lockBypassed) {
+        clockRecalRetryTimer = setTimeout(function () {
+          clockRecalRetryTimer = null;
+          if (!document.hidden) calibrateClock(true, true);
+        }, 5000);
+      }
+    }
     fetch(location.href, { method: 'HEAD', cache: 'no-store' }).then(function (r) {
       var dateHeader = r.headers.get('Date');
-      if (!dateHeader) { settleClock(); return; }
+      if (!dateHeader) { calFail(); return; }
       var serverMs = Date.parse(dateHeader);
-      if (!isFinite(serverMs)) { settleClock(); return; }
+      if (!isFinite(serverMs)) { calFail(); return; }
       var t1 = performance.now();
+      clockCalibrating = false;
       /* Date 头只有秒级精度，取往返中点估算。
          偏差再大也采信：设备时钟被改快几十天正是要防的绕锁手法，
          丢弃大偏差等于把锁交给设备时钟。估算结果锚到单调时钟上。 */
@@ -2339,9 +2399,19 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       clockAnchorPerf = t1;
       clockOffset = clockAnchorMs - Date.now(); /* 仅供埋点记录偏差 */
       hm('c0', 'e11', 'p01', Math.round(clockOffset / 1000));
-      settleClock();
-    }).catch(function () { settleClock(); });
+      settleClock(); /* 换锚后复查：锁定页刷新倒计时/到点进门，未到点回锁 */
+    }).catch(calFail);
   }
+  /* 回前台 / BFCache 恢复：重新向服务器校时换锚，解息屏冻结 */
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) return;
+    calibrateClock(true);
+    if (curView === 'lockGate') startLockTimer();
+  });
+  window.addEventListener('pageshow', function () {
+    calibrateClock(true);
+    if (curView === 'lockGate') startLockTimer();
+  });
   function refreshCountdown() {
     var remain = OPEN_AT - calibratedNow();
     if (remain <= 0) {
@@ -2388,8 +2458,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     ].forEach(function (a) { if (a) { try { a.pause(); } catch (e) {} } });
     if (typeof setEggPlaying === 'function') setEggPlaying(false);
     if (typeof setEgg28Playing === 'function') setEgg28Playing(false);
-    if (typeof egg2Btn !== 'undefined' && egg2Btn) egg2Btn.classList.remove('playing');
-    if (typeof ov4Wave !== 'undefined' && ov4Wave) ov4Wave.style.display = 'none';
+    if (typeof stopEgg2 === 'function') stopEgg2(); /* 清 egg2Playing/代次/波形 */
     if (typeof resetOv5 === 'function') resetOv5();
     if (typeof resetFilmSkip === 'function') resetFilmSkip();
     if (typeof stopBdayLoop === 'function') stopBdayLoop();
@@ -2758,15 +2827,15 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   function playBirthday() {
     setMusic(null);
     try {
-      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
+      ensureAudio(); /* interrupted/suspended 都 resume，不只认 suspended */
       var notes = [
         [60,.25],[60,.15],[62,.4],[60,.4],[65,.4],[64,.7],
         [60,.25],[60,.15],[62,.4],[60,.4],[67,.4],[65,.7],
         [60,.25],[60,.15],[72,.4],[69,.4],[65,.4],[64,.4],[62,.7],
         [71,.25],[71,.15],[69,.4],[65,.4],[67,.4],[65,.9]
       ];
-      bdayMaster = audioCtx.createGain(); bdayMaster.gain.value = 1; bdayMaster.connect(audioCtx.destination);
+      /* 静音管生日歌：已静音时增益 0 起播（歌照常推进），取消静音由 applyBdayMute 拉回 */
+      bdayMaster = audioCtx.createGain(); bdayMaster.gain.value = musicMuted ? 0 : 1; bdayMaster.connect(audioCtx.destination);
       var t = audioCtx.currentTime + .05;
       notes.forEach(function (n) {
         var o = audioCtx.createOscillator();
@@ -2990,6 +3059,17 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     ov4Wave.appendChild(b);
   }
   var egg2Gen = 0, egg2Playing = false;
+  /* ov4 出口统一清理：代次作废 + egg2Playing 清零 + 停声/清定时器/复位 UI。
+     所有离开 ov4 的路径（弹窗切换/关弹窗/系统返回/回锁/切后台）都走这里，
+     不许 egg2Playing 残留让迟到的 ended/超时在别的页面推进。 */
+  function stopEgg2() {
+    egg2Gen++; egg2Playing = false;
+    if (typeof egg2Timer !== 'undefined' && egg2Timer) { clearTimeout(egg2Timer); egg2Timer = null; }
+    if (typeof egg2Audio !== 'undefined' && egg2Audio) { try { egg2Audio.pause(); } catch (e) {} }
+    if (typeof egg2Btn !== 'undefined' && egg2Btn) egg2Btn.classList.remove('playing');
+    if (typeof ov4Wave !== 'undefined' && ov4Wave) ov4Wave.style.display = 'none';
+    duckBgm(false);
+  }
   function playEgg2(autoplay) {
     ensureAudio();
     var gen = ++egg2Gen;
@@ -2999,6 +3079,9 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (p2 && p2.catch) p2.catch(function () {
       if (gen !== egg2Gen) return; /* 已被手动停播/重播取代，迟到的拒绝不推进 */
       egg2Playing = false;
+      /* 后台守卫（同 egg3）：切后台 pause 打断 play 的拒绝不许推进到 ov5，
+         复位回 ov4 等回前台手动重播 */
+      if (document.hidden) { egg2Done = false; stopEgg2(); return; }
       if (!autoplay) { egg2Advance(true); return; }
       /* 自动播放被拦截：不推进，停在弹窗等用户点感叹号手动播 */
       if (egg2Timer) { clearTimeout(egg2Timer); egg2Timer = null; }
@@ -3018,14 +3101,9 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   function toggleEgg2() {
     ensureAudio();
     if (!egg2Audio.paused) {
-      /* 手动停播：先作废代次与播放标记，排队中的 ended/超时回调一律不推进 */
-      egg2Gen++; egg2Playing = false;
-      egg2Audio.pause();
+      /* 手动停播：作废代次与播放标记，排队中的 ended/超时回调一律不推进 */
+      stopEgg2();
       egg2Audio.currentTime = 0;
-      if (egg2Timer) { clearTimeout(egg2Timer); egg2Timer = null; }
-      egg2Btn.classList.remove('playing');
-      ov4Wave.style.display = 'none';
-      duckBgm(false);
       return;
     }
     playEgg2(false);
@@ -3033,6 +3111,9 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   egg2Btn.addEventListener('click', toggleEgg2);
   var egg2Timer = null, egg2Done = false;
   function egg2Advance(force) {
+    /* 后台守卫（同 egg3Advance）：后台 ended/error/超时不推进到 ov5，
+       复位完成标记与播放状态，回前台点感叹号重播 */
+    if (document.hidden) { egg2Done = false; stopEgg2(); return; }
     if (egg2Done || ov4.classList.contains('hidden')) return;
     if (!force && !egg2Playing) return; /* 手动停播后迟到的 ended/error 不推进 */
     egg2Playing = false;
@@ -3442,10 +3523,8 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       [eggAudio, egg28Audio, egg2Audio, egg3Audio, letterAudio].forEach(function (a) {
         if (a) { try { a.pause(); } catch (e) {} }
       });
-      if (egg2Timer) { clearTimeout(egg2Timer); egg2Timer = null; }
+      stopEgg2(); /* 清 egg2Playing/代次/定时器/波形，后台回调不推进 */
       if (egg3Timer) { clearTimeout(egg3Timer); egg3Timer = null; }
-      egg2Btn.classList.remove('playing');
-      ov4Wave.style.display = 'none';
       if (curOv === 'ov4') egg2Done = false;
       if (curOv === 'ov5') { egg3Done = false; resetOv5(); }
       setEggPlaying(false); setEgg28Playing(false); duckBgm(false);
