@@ -1209,6 +1209,7 @@
   </div>
   <audio id="eggAudio" src="assets/egg.m4a" preload="auto"></audio>
   <audio id="egg28Audio" src="assets/egg28.m4a" preload="auto"></audio>
+  <audio id="egg2PhotoAudio" src="assets/egg2photo.m4a" preload="auto"></audio>
   <audio id="egg2Audio" src="assets/egg2.m4a" preload="auto"></audio>
   <audio id="egg3Audio" src="assets/egg3.m4a" preload="auto"></audio>
   <audio id="letterAudio" src="assets/letter.m4a" preload="auto"></audio>
@@ -2000,7 +2001,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
           introSwitched = true;
         }
         if (curView === 'gallery') {
-          [eggAudio, egg28Audio, egg2Audio, egg3Audio].forEach(function (a) { if (a) { a.pause(); a.currentTime = 0; } });
+          [eggAudio, egg28Audio, egg2PhotoAudio, egg2Audio, egg3Audio].forEach(function (a) { if (a) { a.pause(); a.currentTime = 0; } });
           setEggPlaying(false); setEgg28Playing(false); duckBgm(false);
         }
         if (typeof coverDone !== 'undefined' && snap.view === 'cover') {
@@ -2144,7 +2145,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   function startPreloadAll() {
     if (preloadAllStarted) return;
     preloadAllStarted = true;
-    var mediaIds = ['introVoice', 'egg28Audio', 'eggAudio', 'egg2Audio', 'egg3Audio',
+    var mediaIds = ['introVoice', 'egg28Audio', 'egg2PhotoAudio', 'eggAudio', 'egg2Audio', 'egg3Audio',
       'galleryBgm', 'letterAudio', 'bgm', 'intro', 'voiceMonkey'];
     var queue = mediaIds.map(function (id) {
       return function (done) { preloadMediaEl(document.getElementById(id), done); };
@@ -2218,7 +2219,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
 
   function show(name) {
     if (name === 'cover') preloadLetterAudio(); /* 进菜单即预加载贺信清唱 */
-    if (name === 'gallery') preloadEgg28Audio(); /* 进相册即预加载 28 号彩蛋语音 */
+    if (name === 'gallery') preloadEgg28Audio(); /* 进相册即预加载 2/28 号彩蛋语音 */
     settleView();
     if (curView === 'player' && name !== 'player') {
       film.pause(); intro.pause();
@@ -2502,6 +2503,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
      typeof voiceMonkey !== 'undefined' ? voiceMonkey : null,
      typeof eggAudio !== 'undefined' ? eggAudio : null,
      typeof egg28Audio !== 'undefined' ? egg28Audio : null,
+     typeof egg2PhotoAudio !== 'undefined' ? egg2PhotoAudio : null,
      typeof egg2Audio !== 'undefined' ? egg2Audio : null,
      typeof egg3Audio !== 'undefined' ? egg3Audio : null,
      typeof letterAudio !== 'undefined' ? letterAudio : null
@@ -2665,7 +2667,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (filmSeen && gallerySeen) markCoverDone();
     else { coverDone = false; renderCoverDone(); }
     stopBgm();
-    [eggAudio, egg28Audio, egg2Audio, egg3Audio].forEach(function (a) { if (a) { a.pause(); a.currentTime = 0; } });
+    [eggAudio, egg28Audio, egg2PhotoAudio, egg2Audio, egg3Audio].forEach(function (a) { if (a) { a.pause(); a.currentTime = 0; } });
     setEggPlaying(false); setEgg28Playing(false); duckBgm(false);
     if (typeof egg2Timer !== 'undefined' && egg2Timer) { clearTimeout(egg2Timer); egg2Timer = null; }
     if (typeof egg3Timer !== 'undefined' && egg3Timer) { clearTimeout(egg3Timer); egg3Timer = null; }
@@ -2686,6 +2688,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     try { document.getElementById('voiceMonkey').pause(); } catch (e) {}
     [typeof eggAudio !== 'undefined' ? eggAudio : null,
      typeof egg28Audio !== 'undefined' ? egg28Audio : null,
+     typeof egg2PhotoAudio !== 'undefined' ? egg2PhotoAudio : null,
      typeof egg2Audio !== 'undefined' ? egg2Audio : null,
      typeof egg3Audio !== 'undefined' ? egg3Audio : null].forEach(function (a) { if (a) { try { a.pause(); } catch (e) {} } });
     Object.keys(musicTracks).forEach(function (k) {
@@ -3037,6 +3040,14 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
 
   var eggAudio = document.getElementById('eggAudio');
   var egg28Audio = document.getElementById('egg28Audio');
+  var egg2PhotoAudio = document.getElementById('egg2PhotoAudio');
+  /* 照片专属彩蛋：2 号与 28 号大图感叹号，各播各的语音 */
+  function photoEggAudio() {
+    if (!lbList) return null;
+    if (lbList[lbIndex] === 2) return egg2PhotoAudio;
+    if (lbList[lbIndex] === 28) return egg28Audio;
+    return null;
+  }
   var eggBtnHead = document.getElementById('eggBtnHead');
   var eggBtnLb = document.getElementById('eggBtnLb');
   var eggWrapLb = document.getElementById('eggWrapLb');
@@ -3047,18 +3058,28 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (eggBtnLb) eggBtnLb.classList.toggle('playing', on);
   }
   function stopEgg28() {
-    var wasPlaying = !!(typeof egg28Audio !== 'undefined' && egg28Audio && !egg28Audio.paused);
-    if (typeof egg28Audio !== 'undefined' && egg28Audio) {
-      egg28Audio.pause();
-      egg28Audio.currentTime = 0;
-    }
+    var wasPlaying = false;
+    [typeof egg28Audio !== 'undefined' ? egg28Audio : null,
+     typeof egg2PhotoAudio !== 'undefined' ? egg2PhotoAudio : null].forEach(function (a) {
+      if (a) {
+        if (!a.paused) wasPlaying = true;
+        a.pause();
+        a.currentTime = 0;
+      }
+    });
     setEgg28Playing(false);
     if (wasPlaying) duckBgm(false);
   }
   function syncEgg28Button() {
-    var showEgg28 = !!(typeof lbList !== 'undefined' && lbList && lbList[lbIndex] === 28);
-    if (eggWrapLb) eggWrapLb.classList.toggle('show', showEgg28);
-    if (!showEgg28) stopEgg28();
+    var cur = (typeof lbList !== 'undefined' && lbList) ? lbList[lbIndex] : null;
+    var showEgg = cur === 2 || cur === 28;
+    if (eggWrapLb) eggWrapLb.classList.toggle('show', showEgg);
+    /* 翻到别的照片（含 2↔28 互翻）停掉不属于当前照片的彩蛋语音 */
+    var keep = photoEggAudio();
+    [egg28Audio, egg2PhotoAudio].forEach(function (a) {
+      if (a && a !== keep && !a.paused) { a.pause(); a.currentTime = 0; setEgg28Playing(false); duckBgm(false); }
+    });
+    if (!showEgg) stopEgg28();
   }
   function toggleEgg() {
     ensureAudio();
@@ -3081,21 +3102,23 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     hm('c0', 'egg', 'gallery');
   }
   function toggleEgg28() {
-    if (!lbList || lbList[lbIndex] !== 28) { stopEgg28(); return; }
+    var curAudio = photoEggAudio();
+    if (!curAudio) { stopEgg28(); return; }
     ensureAudio();
     if (!eggAudio.paused) {
       eggAudio.pause();
       eggAudio.currentTime = 0;
       setEggPlaying(false);
     }
-    if (!egg28Audio.paused) {
+    if (!curAudio.paused) {
       stopEgg28();
       return;
     }
-    egg28Audio.currentTime = 0;
+    stopEgg28(); /* 先停另一张照片的彩蛋，防叠音 */
+    curAudio.currentTime = 0;
     setEgg28Playing(true);
     duckBgm(true);
-    var ep28 = egg28Audio.play();
+    var ep28 = curAudio.play();
     if (ep28 && ep28.catch) ep28.catch(function () {
       setEgg28Playing(false); duckBgm(false);
     });
@@ -3107,6 +3130,8 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   eggAudio.addEventListener('error', function () { setEggPlaying(false); duckBgm(false); });
   egg28Audio.addEventListener('ended', function () { setEgg28Playing(false); duckBgm(false); });
   egg28Audio.addEventListener('error', function () { setEgg28Playing(false); duckBgm(false); });
+  egg2PhotoAudio.addEventListener('ended', function () { setEgg28Playing(false); duckBgm(false); });
+  egg2PhotoAudio.addEventListener('error', function () { setEgg28Playing(false); duckBgm(false); });
 
   var egg2Audio = document.getElementById('egg2Audio');
   var egg2Btn = document.getElementById('egg2Btn');
@@ -3579,7 +3604,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       if (introTimer) { clearTimeout(introTimer); introTimer = null; }
       if (voiceIntroActive && window.__pauseVoiceIntro) window.__pauseVoiceIntro();
       else { try { introVoice.pause(); } catch (e) {} try { voiceMonkey.pause(); } catch (e) {} }
-      [eggAudio, egg28Audio, egg2Audio, egg3Audio, letterAudio].forEach(function (a) {
+      [eggAudio, egg28Audio, egg2PhotoAudio, egg2Audio, egg3Audio, letterAudio].forEach(function (a) {
         if (a) { try { a.pause(); } catch (e) {} }
       });
       stopEgg2(); /* 清 egg2Playing/代次/定时器/波形，后台回调不推进 */
