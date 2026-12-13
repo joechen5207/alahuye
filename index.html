@@ -1622,10 +1622,13 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   var musicTracks = {
     lock:    { el: document.getElementById('lockBgm'),    vol: 0.40, node: null, target: 0, timer: null, volTimer: null },
     age:     { el: bgm,                                   vol: 0.40, node: null, target: 0, timer: null, volTimer: null },
-    /* 口哨文件本身均值约 -22.5dB，比菜单曲低约 10dB；增益再压到 0.25 就比
-       菜单低约 14dB，手机外放等于没播（2026-12-13 Joe 进相册听不到）。
-       0.6 仍比菜单低一截、保持低音量陪衬，但听得见。 */
-    gallery: { el: document.getElementById('galleryBgm'), vol: 0.6, node: null, target: 0, timer: null, volTimer: null }
+    /* 口哨不压低，和其他 BGM 同声量（2026-12-13 Joe 明确要求）。
+       实测响度：菜单曲 -9.43 LUFS / 均值 -12.4dB，增益 0.40（-8.0dB）后
+       约 -17.4 LUFS / -20.4dB；口哨文件 -16.16 LUFS / 均值 -22.5dB
+       （含循环尾 5 秒静音拉低均值），增益 1.0 时两项指标正好夹住菜单曲
+       有效响度，听感一致。口哨峰值仅 -10.7dB，增益 1.0 无削波风险。
+       无 GainNode 时 volume 回退路径上限本就是 1，不受影响。 */
+    gallery: { el: document.getElementById('galleryBgm'), vol: 1.0, node: null, target: 0, timer: null, volTimer: null }
   };
   var musicWant = null;        /* 当前阶段想要的背景乐（null=无） */
   var musicMuted = false;      /* 全局静音（锁定页喇叭） */
