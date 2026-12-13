@@ -1379,16 +1379,78 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   // 片头期间：主片容器隐藏、暂停、静音；片头播完才切主片
   // [rebuild fix] ended 不触发/解码失败时超时兜底强制切换，避免主片黑屏
   var introTimer = null, introSwitched = true, introPlayRejects = 0;
-  /* 按小视频剩余时长重武装超时切换（恢复/续播/卡顿后都用剩余量，不从头算） */
+  /* 小视频看门狗（2026-12-13 修画面卡住被跳过）：旧逻辑是墙钟定时器
+     剩余时长+2 秒强制切主片，画面一卡（currentTime 停滞、或音频在走画面冻住）
+     就被直接跳过，5 次有 3 次。现在只认真实进度：
+     - currentTime 到尾（ended 漏发）才切主片；
+     - 进度停滞/画面帧停滞先自愈恢复（补播→微 seek 重同步解码器），绝不跳过；
+     - 多次恢复仍不行就暂停亮 ▶ 等点按续播，仍不跳过。 */
+  var introWatch = { lastTime: -1, lastProgressAt: 0, lastFrameAt: 0, recoveries: 0, frameCbOn: false };
+  function introFrameLoop() {
+    if (!intro.requestVideoFrameCallback || introWatch.frameCbOn) return;
+    introWatch.frameCbOn = true;
+    var cb = function () {
+      introWatch.lastFrameAt = Date.now();
+      if (!introSwitched && !intro.paused) intro.requestVideoFrameCallback(cb);
+      else introWatch.frameCbOn = false;
+    };
+    intro.requestVideoFrameCallback(cb);
+  }
   function armIntroTimer() {
     if (introTimer) { clearTimeout(introTimer); introTimer = null; }
     if (introSwitched) return;
-    /* 暂停待播（如返回恢复后等点 ▶）不武装：否则没点播也会超时跳过小视频；
-       真正播起来时 'playing' 事件会按剩余时长武装 */
+    /* 暂停待播（如返回恢复后等点 ▶）不武装：没点播不许推进；
+       真正播起来时 'playing' 事件会武装看门狗 */
     if (intro.paused) return;
-    var remain = (isFinite(intro.duration) && intro.duration > 0)
-      ? Math.max(0, intro.duration - (intro.currentTime || 0)) : 10;
-    introTimer = setTimeout(switchToFilm, (remain + 2) * 1000);
+    introWatch.lastTime = intro.currentTime || 0;
+    introWatch.lastProgressAt = Date.now();
+    introWatch.lastFrameAt = Date.now();
+    introFrameLoop();
+    introTimer = setTimeout(introWatchdog, 1000);
+  }
+  function introWatchdog() {
+    introTimer = null;
+    if (introSwitched) return;
+    if (typeof curView !== 'undefined' && curView !== 'player') return;
+    if (typeof voiceIntroActive !== 'undefined' && voiceIntroActive) return;
+    var dur = (isFinite(intro.duration) && intro.duration > 0) ? intro.duration : 10;
+    var ct = intro.currentTime || 0;
+    if (ct >= dur - 0.25) { switchToFilm(); return; } /* 真播到尾、ended 漏发才切 */
+    if (intro.paused) {
+      /* 非预期暂停（系统打断等）：亮 ▶ 等点按续播，不跳过 */
+      if (!intro.ended) { var b0 = document.getElementById('introPlayBtn'); if (b0) b0.style.display = ''; }
+      return;
+    }
+    var now = Date.now();
+    var progressStalled = false, frameStalled = false;
+    if (ct > introWatch.lastTime + 0.05) {
+      introWatch.lastTime = ct; introWatch.lastProgressAt = now;
+      if (!intro.requestVideoFrameCallback || now - introWatch.lastFrameAt < 1500) introWatch.recoveries = 0;
+    } else if (now - introWatch.lastProgressAt > 3000) progressStalled = true;
+    /* 音频在走、画面冻住：currentTime 照常推进，只能靠帧回调发现 */
+    if (intro.requestVideoFrameCallback && ct > 0.5 && ct < dur - 0.5 &&
+        now - introWatch.lastFrameAt > 3000) frameStalled = true;
+    if (progressStalled || frameStalled) {
+      introWatch.recoveries++;
+      introWatch.lastProgressAt = now; /* 给恢复留时间，不连环触发 */
+      introWatch.lastFrameAt = now;
+      if (introWatch.recoveries === 1) {
+        var p = intro.play();
+        if (p && p.catch) p.catch(function () {});
+      } else if (introWatch.recoveries === 2) {
+        /* 微 seek 逼解码器重同步（文件已重编码为每秒关键帧，seek 便宜） */
+        try { intro.currentTime = Math.min(dur - 0.3, Math.max(0, ct + 0.05)); } catch (e) {}
+        var p2 = intro.play();
+        if (p2 && p2.catch) p2.catch(function () {});
+      } else {
+        /* 恢复不了：暂停亮 ▶，点按从当前位置续播，绝不自动跳过小视频 */
+        try { intro.pause(); } catch (e) {}
+        var b = document.getElementById('introPlayBtn');
+        if (b) b.style.display = '';
+        return;
+      }
+    }
+    introTimer = setTimeout(introWatchdog, 1000);
   }
   function switchToFilm() {
     if (introSwitched) return;
@@ -1425,11 +1487,13 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   function showIntro() {
     introSwitched = false;
     introPlayRejects = 0;
+    introWatch.recoveries = 0;
     if (typeof resetFilmSkip === 'function') resetFilmSkip();
     filmBox.classList.add('off');
     introBox.classList.remove('off');
     film.pause(); film.muted = true; film.currentTime = 0;
-    intro.currentTime = 0;
+    /* 已在开头（预解锁已归零）就别再 seek：iOS 微信里起播前 seek 易让解码器卡首帧 */
+    if ((intro.currentTime || 0) > 0.1 || intro.ended) { try { intro.currentTime = 0; } catch (e) {} }
     armIntroTimer();
     var arm = function () { armIntroTimer(); };
     intro.addEventListener('loadedmetadata', arm, { once: true });
@@ -1442,6 +1506,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   var introPlayBtn = document.getElementById('introPlayBtn');
   if (introPlayBtn) introPlayBtn.addEventListener('click', function () {
     introPlayBtn.style.display = 'none';
+    introWatch.recoveries = 0; /* 点按续播是新一轮恢复机会 */
     try { intro.volume = 1; intro.removeAttribute('muted'); } catch (e) {}
     intro.muted = false;
     var p = intro.play();
@@ -2142,7 +2207,16 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (!el) { done(); return; }
     try {
       el.preload = 'auto';
-      if (!el.paused || el.currentTime > 0.1 || el.readyState >= 3) { done(); return; }
+      if (!el.paused || el.currentTime > 0.1) { done(); return; }
+      if (el.readyState >= 3) {
+        /* 小视频 readyState>=3 只代表能起播，缓冲可能只下了一截，
+           起播后画面照样卡：必须确认整段 buffered 才算预缓存完 */
+        if (el.id !== 'intro') { done(); return; }
+        var iDur = (isFinite(el.duration) && el.duration > 0) ? el.duration : 0;
+        var iBuf = 0;
+        try { if (el.buffered && el.buffered.length) iBuf = el.buffered.end(el.buffered.length - 1); } catch (e2) {}
+        if (iDur && iBuf >= iDur - 0.5) { done(); return; }
+      }
       /* 信已打开后预缓存队列才轮到清唱：load() 会重置元素掐掉刚起播/待重试的清唱 */
       if (el.id === 'letterAudio' && typeof progressState !== 'undefined' && progressState.letterOpened) { done(); return; }
       var finished = false;
@@ -2168,8 +2242,10 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   function startPreloadAll() {
     if (preloadAllStarted) return;
     preloadAllStarted = true;
-    var mediaIds = ['introVoice', 'egg28Audio', 'egg2PhotoAudio', 'eggAudio', 'egg2Audio', 'egg3Audio',
-      'galleryBgm', 'letterAudio', 'bgm', 'intro', 'voiceMonkey'];
+    /* 小视频排最前：它在视频路径最先播、文件又小，必须整段预缓冲完，
+       不能排在 9 个音频后面跟主片预下载抢带宽（画面卡住的主因之一） */
+    var mediaIds = ['intro', 'introVoice', 'egg28Audio', 'egg2PhotoAudio', 'eggAudio', 'egg2Audio', 'egg3Audio',
+      'galleryBgm', 'letterAudio', 'bgm', 'voiceMonkey'];
     var queue = mediaIds.map(function (id) {
       return function (done) { preloadMediaEl(document.getElementById(id), done); };
     });
