@@ -1555,6 +1555,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       views[k].classList.toggle('hidden', k !== name);
     });
     curView = name; curViewTime = Date.now();
+    var gm=document.getElementById('globalMute'); if(gm) gm.style.display=(name==='player')?'none':'flex';
     if (!restoring) hm('c0', 'e17', name);
     setStage(viewStage(name), !restoring);
     musicDucked = false; /* 切视图清除语音避让状态 */
