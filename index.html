@@ -276,7 +276,13 @@
   #maopianCanvas { position: absolute; inset: 0; width: 100%; height: 100%; border: 2px solid #2b2620; box-shadow: 3px 3px 0 rgba(17,21,31,.75); touch-action: none; cursor: pointer; transition: opacity .35s ease; -webkit-tap-highlight-color: transparent; }
   #maopianCanvas.gone { opacity: 0; pointer-events: none; }
   #ovMaopian { z-index: 30; background: rgba(10,12,20,.94); flex-direction: column; gap: 16px; }
-  #ovMaopian video { width: min(94vw, 960px); max-height: 76dvh; background: #000; border: 4px solid #2b2620; box-shadow: 8px 8px 0 #11151f; }
+  /* 毛片 4:3：按高度限宽，矮宽屏（Pura X Max 内屏横置 ~860×610、微信内更矮）
+     标题两行+视频+关了按钮一屏放下，不靠 max-height 硬压变形 */
+  #ovMaopian video { width: min(calc(100vw - 32px), 960px, calc((100vh - 220px) * 4 / 3)); width: min(calc(100vw - 32px), 960px, calc((100dvh - 220px) * 4 / 3)); height: auto; background: #000; border: 4px solid #2b2620; box-shadow: 8px 8px 0 #11151f; }
+  @media (max-height: 700px) {
+    #ovMaopian { gap: 10px; }
+    #ovMaopian video { width: min(calc(100vw - 32px), 960px, calc((100vh - 196px) * 4 / 3)); width: min(calc(100vw - 32px), 960px, calc((100dvh - 196px) * 4 / 3)); }
+  }
   .maopian-title { font-family: "ZCOOL KuaiLe", "PingFang SC", sans-serif; font-size: clamp(15px, 4.4vw, 24px); color: #ffe9a8; letter-spacing: 2px; text-align: center; padding: 0 16px; line-height: 1.5; word-break: keep-all; }
 
   /* ===== 视频嵌入卡片 ===== */
