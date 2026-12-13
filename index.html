@@ -2170,7 +2170,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   });
   document.getElementById('toOv2').addEventListener('click', function () { hm('c0', 'ov1_accept', 'ov1'); showOv(ov2); });
   document.getElementById('toOv3').addEventListener('click', function () { hm('c0', 'ov2_yes', 'ov2'); showOv(ov3); });
-  document.getElementById('closeAll').addEventListener('click', function () { hm('c0', 'ov3_ok', 'ov3'); egg2Done = false; showOv(ov4); });
+  document.getElementById('closeAll').addEventListener('click', function () { hm('c0', 'ov3_ok', 'ov3'); egg2Done = false; showOv(ov4); playEgg2(true); });
   document.getElementById('ov5No').addEventListener('click', function () { hm('c0', 'ov5_no', 'ov5'); showOv(ov6); });
   document.getElementById('ov5Yes').addEventListener('click', function () { playEgg3(); });
   document.getElementById('closeAll3').addEventListener('click', function () { hm('c0', 'ov6_ok', 'ov6'); afterEggs(); });
@@ -2227,6 +2227,26 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     b.style.animationDelay = (j * 0.08) + 's';
     ov4Wave.appendChild(b);
   }
+  function playEgg2(autoplay) {
+    ensureAudio();
+    egg2Audio.currentTime = 0;
+    var p2 = egg2Audio.play();
+    if (p2 && p2.catch) p2.catch(function () {
+      if (!autoplay) { egg2Advance(); return; }
+      /* 自动播放被拦截：不推进，停在弹窗等用户点感叹号手动播 */
+      if (egg2Timer) { clearTimeout(egg2Timer); egg2Timer = null; }
+      egg2Btn.classList.remove('playing');
+      ov4Wave.style.display = 'none';
+      duckBgm(false);
+    });
+    // [rebuild fix] 语音卡住/静音循环时超时自动推进
+    if (egg2Timer) clearTimeout(egg2Timer);
+    egg2Timer = setTimeout(egg2Advance, ((isFinite(egg2Audio.duration) && egg2Audio.duration > 0) ? egg2Audio.duration + 2 : 10) * 1000);
+    egg2Btn.classList.add('playing');
+    ov4Wave.style.display = 'flex';
+    duckBgm(true);
+    hm('c0', 'egg2', 'p08');
+  }
   function toggleEgg2() {
     ensureAudio();
     if (!egg2Audio.paused) {
@@ -2238,16 +2258,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       duckBgm(false);
       return;
     }
-    egg2Audio.currentTime = 0;
-    var p2 = egg2Audio.play();
-    if (p2 && p2.catch) p2.catch(function () { egg2Advance(); });
-    // [rebuild fix] 语音卡住/静音循环时超时自动推进
-    if (egg2Timer) clearTimeout(egg2Timer);
-    egg2Timer = setTimeout(egg2Advance, ((isFinite(egg2Audio.duration) && egg2Audio.duration > 0) ? egg2Audio.duration + 2 : 10) * 1000);
-    egg2Btn.classList.add('playing');
-    ov4Wave.style.display = 'flex';
-    duckBgm(true);
-    hm('c0', 'egg2', 'p08');
+    playEgg2(false);
   }
   egg2Btn.addEventListener('click', toggleEgg2);
   var egg2Timer = null, egg2Done = false;
