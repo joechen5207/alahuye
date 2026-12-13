@@ -677,6 +677,65 @@
   .letter-popup{max-height:calc(100dvh - 32px);padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 
   .letter-popup{max-height:calc(100dvh - 96px)}
+
+  /* ===== 摄影展新版：地图选章 + 暗房显影 + 胶片条 ===== */
+  .gal-map-wrap { width: 100%; max-width: 560px; margin: 0 auto; }
+  .gal-map { position: relative; height: min(62dvh, 460px); min-height: 340px; border: 3px solid #2b2620; box-shadow: 5px 5px 0 #11151f; overflow: hidden;
+    background: radial-gradient(ellipse at 20% 10%, #1d2a52, #0a0f22 55%), radial-gradient(ellipse at 90% 95%, #14304a, transparent 55%); }
+  .gal-map svg { position: absolute; inset: 0; width: 100%; height: 100%; transition: filter 1s; }
+  .gal-map.dim svg { filter: grayscale(.9) brightness(.45); }
+  .gal-compass { position: absolute; right: 12px; top: 10px; z-index: 3; text-align: center; color: #f7ecd8; opacity: .85;
+    font-family: "Press Start 2P", monospace; font-size: 10px; line-height: 1.6; transition: opacity 1s; }
+  .gal-map.dim .gal-compass { opacity: .3; }
+  .gal-pin { position: absolute; transform: translate(-50%,-100%); cursor: pointer; text-align: center; z-index: 3; transition: opacity 1s; background: none; border: none; padding: 0; }
+  .gal-pin i { display: block; width: 20px; height: 20px; margin: 0 auto; background: #e2553f; border: 3px solid #f7ecd8;
+    border-radius: 50% 50% 50% 0; transform: rotate(-45deg); animation: galBob 2s ease-in-out infinite; box-shadow: 0 0 16px rgba(226,85,63,.65); }
+  .gal-pin span { display: block; margin-top: 7px; font-family: "ZCOOL KuaiLe", "PingFang SC", sans-serif; font-size: 15px; letter-spacing: 2px;
+    color: #f7ecd8; background: rgba(7,10,22,.66); padding: 1px 7px; border-radius: 8px; white-space: nowrap; }
+  .gal-pin small { display: block; margin-top: 2px; font-family: "Press Start 2P", monospace; font-size: 7px; letter-spacing: 1px; color: #f7ecd8; opacity: .7; white-space: nowrap; }
+  .gal-pin.done { opacity: .35; }
+  .gal-pin.done i { background: #8a7a5a; box-shadow: none; animation: none; }
+  .gal-pin.q { z-index: 4; }
+  .gal-pin.q i { width: 46px; height: 46px; background: radial-gradient(circle at 40% 35%, #fff6d8, #ffd94d 60%, #f5a623);
+    border-color: #fff2c4; box-shadow: 0 0 26px #ffd94d, 0 0 60px rgba(255,217,77,.8), 0 0 110px rgba(255,217,77,.53);
+    animation: galPulse 1.6s ease-in-out infinite; }
+  .gal-pin.q b { position: absolute; left: 0; right: 0; top: 0; color: #7a4a00; font-family: "ZCOOL KuaiLe", sans-serif;
+    font-size: 27px; line-height: 46px; transform: rotate(45deg); }
+  @keyframes galBob { 50% { transform: rotate(-45deg) translate(-3px,-3px); } }
+  @keyframes galPulse { 50% { box-shadow: 0 0 40px #ffd94d, 0 0 90px #ffd94d, 0 0 150px rgba(255,217,77,.66); } }
+  #galAllBtn { display: none; margin: 16px auto 0; }
+  .gal-chapter, .gal-all, .gal-32 { width: 100%; max-width: 760px; margin: 0 auto; }
+  .gal-chap-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .gal-chap-name { flex: 1; text-align: center; font-family: "Press Start 2P", "ZCOOL KuaiLe", sans-serif; font-size: 14px; color: #ffe9a8; letter-spacing: 1px; }
+  .gal-track { display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 6px 13% 10px; scrollbar-width: none; }
+  .gal-track::-webkit-scrollbar { display: none; }
+  .gal-card { flex: 0 0 74%; max-width: 520px; scroll-snap-align: center; text-align: center; }
+  .gal-ph { position: relative; overflow: hidden; cursor: zoom-in; background: #1a0d06; }
+  .gal-ph img { width: 100%; display: block;
+    filter: brightness(.04) contrast(.35) sepia(1) hue-rotate(-15deg) saturate(.15) blur(6px);
+    transform: scale(1.06); transition: filter 6s ease, transform 6s ease; }
+  .gal-card.on .gal-ph img { filter: none; transform: scale(1); }
+  .gal-ph::after { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply;
+    background: linear-gradient(180deg, rgba(58,20,8,.8), rgba(122,42,14,.6) 40%, transparent 75%);
+    opacity: 1; transition: opacity 6s ease; }
+  .gal-card.on .gal-ph::after { opacity: 0; }
+  .gal-count { margin-top: 10px; font-family: "Press Start 2P", "ZCOOL KuaiLe", sans-serif; font-size: 11px; letter-spacing: 2px; color: #f7ecd8; opacity: .85; }
+  .gal-strip { display: flex; gap: 3px; margin: 12px 6% 0; background: #111; padding: 6px 4px; border-radius: 4px; touch-action: none; cursor: grab; }
+  .gal-strip i { flex: 1; height: 26px; background: #2a2f45; position: relative; pointer-events: none; }
+  .gal-strip i::before, .gal-strip i::after { content: ""; position: absolute; left: 2px; right: 2px; height: 3px; background: #070a16; }
+  .gal-strip i::before { top: 2px; } .gal-strip i::after { bottom: 2px; }
+  .gal-strip i.cur { background: #e2553f; } .gal-strip i.done { background: #8a7a5a; }
+  .gal-grid-all { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+  .gal-grid-all figure { margin: 0; position: relative; cursor: pointer; }
+  .gal-grid-all img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+  .gal-grid-all figcaption { position: absolute; top: 3px; left: 5px; font-family: "Press Start 2P", monospace; font-size: 8px;
+    color: rgba(255,255,255,.87); text-shadow: 0 1px 2px #000; }
+  .gal-last { border: 2px dashed #ffe9a8; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #ffe9a8; font-family: "ZCOOL KuaiLe", "PingFang SC", sans-serif; font-size: 14px; line-height: 1.7; text-align: center; padding: 4px; }
+  .gal-32-card { border: 3px dashed #ffe9a8; aspect-ratio: 4/3; max-width: 520px; margin: 10px auto; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px; color: #ffe9a8; text-align: center; padding: 24px 16px; }
+  @media (min-width: 900px) { .gal-map-wrap { max-width: 680px; } .gal-grid-all { grid-template-columns: repeat(6, 1fr); } }
+
 </style>
 </head>
 <body>
@@ -896,31 +955,60 @@
       <span class="egg-hint">👉</span><button id="eggBtnHead" class="egg-mark egg-mark--head" aria-label="彩蛋">!</button>
     </div>
     <div class="map-hint">请随机选择您的目的地</div>
-    <div class="view-tabs">
-      <button id="tabMap" class="px-btn tab active">路线图</button>
-      <button id="tabAll" class="px-btn tab">看看全部</button>
+    <div id="galHome" class="gal-map-wrap">
+      <div class="gal-map" id="galMap">
+        <svg viewBox="0 0 400 380" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 300 Q90 250 130 300 T400 280 L400 380 L0 380Z" fill="#0e2a44" opacity=".8"/>
+          <path d="M0 322 Q110 278 200 318 T400 308" stroke="rgba(127,178,217,.33)" fill="none" stroke-width="2"/>
+          <path d="M0 346 Q120 308 220 342 T400 332" stroke="rgba(127,178,217,.27)" fill="none" stroke-width="2"/>
+          <g fill="#31456e"><path d="M8 96 L44 30 L80 96Z"/><path d="M52 100 L92 22 L132 100Z"/><path d="M104 98 L136 44 L168 98Z"/></g>
+          <g fill="#f7ecd8"><path d="M36 48 L44 30 L52 48 L46 43 L42 48Z"/><path d="M82 42 L92 22 L102 42 L95 36 L89 42Z"/></g>
+          <g fill="#1d3a2a"><path d="M250 210 l10-26 10 26Z"/><path d="M278 224 l10-26 10 26Z"/><path d="M222 228 l9-22 9 22Z"/><path d="M306 208 l9-22 9 22Z"/></g>
+          <ellipse cx="150" cy="240" rx="62" ry="24" fill="#173a5e"/>
+          <ellipse cx="150" cy="240" rx="62" ry="24" fill="none" stroke="rgba(127,178,217,.4)"/>
+          <path d="M60 340 Q120 260 70 180 Q40 110 92 54" stroke="rgba(255,233,168,.4)" stroke-width="2.5" fill="none" stroke-dasharray="7 7"/>
+          <path d="M70 180 Q170 215 232 152 Q300 92 348 72" stroke="rgba(255,233,168,.4)" stroke-width="2.5" fill="none" stroke-dasharray="7 7"/>
+          <path d="M92 54 Q170 112 232 152 Q300 205 326 292" stroke="rgba(255,233,168,.4)" stroke-width="2.5" fill="none" stroke-dasharray="7 7"/>
+          <path d="M60 340 Q190 362 326 292" stroke="rgba(255,233,168,.4)" stroke-width="2.5" fill="none" stroke-dasharray="7 7"/>
+          <g fill="#ffe9a8"><circle cx="330" cy="30" r="2.2"/><circle cx="360" cy="50" r="1.7"/><circle cx="312" cy="56" r="1.5"/><circle cx="378" cy="24" r="1.9"/><circle cx="292" cy="34" r="1.3"/></g>
+          <path d="M326 26 a15 15 0 1 0 11 26 a12 12 0 1 1 -11 -26" fill="#ffe9a8"/>
+        </svg>
+        <div class="gal-compass">✦<br>N</div>
+        <button class="gal-pin" data-ch="0" style="left:17%;top:22%" aria-label="雪山秘境"><i></i><span>雪山秘境</span><small>CHAPTER 1</small></button>
+        <button class="gal-pin" data-ch="1" style="left:38%;top:60%" aria-label="湖畔山色"><i></i><span>湖畔山色</span><small>CHAPTER 2</small></button>
+        <button class="gal-pin" data-ch="2" style="left:81%;top:80%" aria-label="海岸旷野"><i></i><span>海岸旷野</span><small>CHAPTER 3</small></button>
+        <button class="gal-pin" data-ch="3" style="left:85%;top:24%" aria-label="星空夜路"><i></i><span>星空夜路</span><small>CHAPTER 4</small></button>
+        <button class="gal-pin" data-ch="4" style="left:59%;top:42%" aria-label="山野拾遗"><i></i><span>山野拾遗</span><small>CHAPTER 5</small></button>
+      </div>
+      <button id="galAllBtn" class="px-btn center">查看全部 ▸</button>
     </div>
-    <div id="mapView" class="map-view">
-      <div id="cfStage" class="cf-stage"></div>
+    <div id="galChapter" class="gal-chapter" style="display:none">
+      <div class="gal-chap-head">
+        <button id="galChapBack" class="px-btn stop-back">← 回地图</button>
+        <div class="gal-chap-name" id="galChapName"></div>
+      </div>
+      <div class="gal-track" id="galTrack"></div>
+      <div class="gal-strip" id="galStrip"></div>
     </div>
-    <div id="allView" style="display:none">
-      <div id="allGrid" class="gal-grid"></div>
+    <div id="galAll" class="gal-all" style="display:none">
+      <div class="gal-chap-head">
+        <button id="galAllBack" class="px-btn stop-back">← 回地图</button>
+        <div class="gal-chap-name">ALL</div>
+      </div>
+      <div class="gal-grid-all" id="galGridAll"></div>
+    </div>
+    <div id="gal32" class="gal-32" style="display:none">
+      <div class="gal-chap-head">
+        <button id="gal32Back" class="px-btn stop-back">← 回地图</button>
+        <div class="gal-chap-name">NEXT</div>
+      </div>
+      <div class="gal-32-card">
+        <div class="empty-num">第 32 章</div>
+        <div class="empty-q">你想拍什么？</div>
+      </div>
     </div>
     <div id="assetPreload" style="display:none" aria-hidden="true">
       <img loading="lazy" src="assets/gal1.jpg" alt=""><img loading="lazy" src="assets/gal2.jpg" alt=""><img loading="lazy" src="assets/gal3.jpg" alt=""><img loading="lazy" src="assets/gal4.jpg" alt=""><img loading="lazy" src="assets/gal5.jpg" alt=""><img loading="lazy" src="assets/gal6.jpg" alt=""><img loading="lazy" src="assets/gal7.jpg" alt=""><img loading="lazy" src="assets/gal8.jpg" alt=""><img loading="lazy" src="assets/gal9.jpg" alt=""><img loading="lazy" src="assets/gal10.jpg" alt=""><img loading="lazy" src="assets/gal11.jpg" alt=""><img loading="lazy" src="assets/gal12.jpg" alt=""><img loading="lazy" src="assets/gal13.jpg" alt=""><img loading="lazy" src="assets/gal14.jpg" alt=""><img loading="lazy" src="assets/gal15.jpg" alt=""><img loading="lazy" src="assets/gal16.jpg" alt=""><img loading="lazy" src="assets/gal17.jpg" alt=""><img loading="lazy" src="assets/gal18.jpg" alt=""><img loading="lazy" src="assets/gal19.jpg" alt=""><img loading="lazy" src="assets/gal20.jpg" alt=""><img loading="lazy" src="assets/gal21.jpg" alt=""><img loading="lazy" src="assets/gal22.jpg" alt=""><img loading="lazy" src="assets/gal23.jpg" alt=""><img loading="lazy" src="assets/gal24.jpg" alt=""><img loading="lazy" src="assets/gal25.jpg" alt=""><img loading="lazy" src="assets/gal26.jpg" alt=""><img loading="lazy" src="assets/gal27.jpg" alt=""><img loading="lazy" src="assets/gal28.jpg" alt=""><img loading="lazy" src="assets/gal29.jpg" alt=""><img loading="lazy" src="assets/gal30.jpg" alt=""><img loading="lazy" src="assets/gal31.jpg" alt="">
-    </div>
-    <div id="stopView" style="display:none">
-      <div class="stop-head">
-        <div class="stop-row">
-          <button id="stopBack" class="px-btn stop-back" style="display:none">← 路线图</button>
-          <div class="stop-name" id="stopName"></div>
-        </div>
-        <div class="stop-navs">
-          <button id="stopPrev" class="px-btn stop-nav">‹ 上一站</button>
-          <button id="stopNext" class="px-btn stop-nav">下一站 ›</button>
-        </div>
-      </div>
-      <div id="stopGrid" class="gal-grid"></div>
     </div>
     <div class="sub gal-note">在 Fotografiska 办展<br>只能您自己努力了，<br>小陈就这个能力了</div>
     <button id="galToFilm" class="px-btn center gal-back">看完了，<br>去下个展厅吧 ▸</button>
@@ -2072,14 +2160,6 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   var lightboxImg = document.getElementById('lightboxImg');
   var lbEmpty = document.getElementById('lbEmpty');
   var lbCount = document.querySelector('.lb-count');
-  var GALLERY_STOPS = [
-    { map: '雪山秘境', title: '雪山秘境', x: 70,  y: 80,  side: 'right', imgs: [11, 12, 13, 14, 19, 31] },
-    { map: '湖畔山色', title: '湖畔山色', x: 240, y: 150, side: 'left',  imgs: [1, 5, 7, 8, 10, 15, 17, 28] },
-    { map: '海岸旷野', title: '海岸旷野', x: 80,  y: 230, side: 'right', imgs: [3, 4, 23, 24, 25, 26, 27] },
-    { map: '星空夜路', title: '星空夜路', x: 240, y: 310, side: 'left',  imgs: [2, 6, 20, 21] },
-    { map: '山野拾遗', title: '山野拾遗', x: 110, y: 390, side: 'right', imgs: [9, 16, 18, 22, 29, 30] },
-    { map: '下一章 ?', title: '下一章 ?', x: 210, y: 430, side: 'left', empty: true }
-  ];
   var allSrc = [];
   for (var n = 1; n <= 31; n++) allSrc.push('assets/gal' + n + '.jpg');
   var galImgs = allSrc.map(function (s) { return { src: s }; });
@@ -2126,201 +2206,152 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     setStage('p06');
   }
 
-  /* ===== 旅行路线图与落脚点 ===== */
-  var cfStage = document.getElementById('cfStage');
-  var mapView = document.getElementById('mapView');
-  var allView = document.getElementById('allView');
-  var allGrid = document.getElementById('allGrid');
-  var stopView = document.getElementById('stopView');
-  var stopGrid = document.getElementById('stopGrid');
-  var stopName = document.getElementById('stopName');
-  var stopPrev = document.getElementById('stopPrev');
-  var stopNext = document.getElementById('stopNext');
-  var currentStop = 0;
-  var SVG_NS = 'http://www.w3.org/2000/svg';
+  /* ===== 摄影展新版：地图选章 + 暗房显影 + 胶片条 ===== */
+  var GAL_CHAPTERS = [
+    { chap: 'CHAPTER 1', name: '雪山秘境', imgs: [11, 12, 13, 14, 19, 31] },
+    { chap: 'CHAPTER 2', name: '湖畔山色', imgs: [1, 5, 7, 8, 10, 15, 17, 28] },
+    { chap: 'CHAPTER 3', name: '海岸旷野', imgs: [3, 4, 23, 24, 25, 26, 27] },
+    { chap: 'CHAPTER 4', name: '星空夜路', imgs: [2, 6, 20, 21] },
+    { chap: 'CHAPTER 5', name: '山野拾遗', imgs: [9, 16, 18, 22, 29, 30] }
+  ];
+  var galHome = document.getElementById('galHome');
+  var galMap = document.getElementById('galMap');
+  var galAllBtn = document.getElementById('galAllBtn');
+  var galChapter = document.getElementById('galChapter');
+  var galTrack = document.getElementById('galTrack');
+  var galStrip = document.getElementById('galStrip');
+  var galChapName = document.getElementById('galChapName');
+  var galAll = document.getElementById('galAll');
+  var galGridAll = document.getElementById('galGridAll');
+  var gal32 = document.getElementById('gal32');
+  var galSeenChapters = {};
+  var galObserver = null;
+  var galAllRendered = false;
 
-  function svgEl(name, attrs) {
-    var el = document.createElementNS(SVG_NS, name);
-    for (var k in attrs) el.setAttribute(k, attrs[k]);
-    return el;
+  function galShowOnly(el) {
+    [galHome, galChapter, galAll, gal32].forEach(function (v) { v.style.display = (v === el) ? '' : 'none'; });
+  }
+  function galSeenCount() { return Object.keys(galSeenChapters).length; }
+
+  function galShowHome() {
+    galShowOnly(galHome);
+    galMap.querySelectorAll('.gal-pin[data-ch]').forEach(function (pin) {
+      pin.classList.toggle('done', !!galSeenChapters[pin.getAttribute('data-ch')]);
+    });
+    if (galSeenCount() === GAL_CHAPTERS.length) {
+      galMap.classList.add('dim');
+      galAllBtn.style.display = 'block';
+      if (!galMap.querySelector('.gal-pin.q')) {
+        var q = document.createElement('button');
+        q.className = 'gal-pin q';
+        q.style.left = '50%'; q.style.top = '50%';
+        q.setAttribute('aria-label', '下一章');
+        q.innerHTML = '<i><b>?</b></i>';
+        q.addEventListener('click', function () {
+          hm('c0', 'gallery_32', 'gallery');
+          galShowOnly(gal32);
+        });
+        galMap.appendChild(q);
+      }
+    }
   }
 
-  function htmlEl(tag, cls) {
-    var e = document.createElement(tag);
-    if (cls) e.className = cls;
-    return e;
-  }
-
-  /* ===== 横向 3D Cover Flow ===== */
-  var cfCards = [];
-  var cfActive = 0;
-
-  function cfArtSVG(si) {
-    var svg = svgEl('svg', { class: 'cf-art', viewBox: '0 0 240 210', 'aria-hidden': 'true' });
-    svg.appendChild(svgEl('rect', { x: 0, y: 0, width: 240, height: 210, fill: '#22304a' }));
-    if (si === 0) {
-      svg.appendChild(svgEl('polygon', { points: '58,150 100,70 142,150', fill: '#8fa6c8' }));
-      svg.appendChild(svgEl('polygon', { points: '104,150 148,82 184,150', fill: '#6f88b0' }));
-      svg.appendChild(svgEl('polygon', { points: '100,70 92,96 110,96', fill: '#e8eef7', opacity: .9 }));
-      svg.appendChild(svgEl('polygon', { points: '148,82 140,104 156,104', fill: '#e8eef7', opacity: .85 }));
-    } else if (si === 1) {
-      svg.appendChild(svgEl('ellipse', { cx: 120, cy: 132, rx: 62, ry: 20, fill: '#6fb7c4', opacity: .85 }));
-      svg.appendChild(svgEl('path', { d: 'M78,132 Q120,122 162,132', fill: 'none', stroke: '#cfeef2', 'stroke-width': 2, opacity: .5 }));
-      svg.appendChild(svgEl('path', { d: 'M92,142 Q120,136 148,142', fill: 'none', stroke: '#cfeef2', 'stroke-width': 1.6, opacity: .35 }));
-    } else if (si === 2) {
-      svg.appendChild(svgEl('path', { d: 'M56,150 Q120,84 184,150', fill: '#7fc9a8', opacity: .55 }));
-      svg.appendChild(svgEl('path', { d: 'M74,150 Q120,108 166,150', fill: 'none', stroke: '#d8e6c2', 'stroke-width': 2, opacity: .35 }));
-    } else if (si === 3) {
-      svg.appendChild(svgEl('path', { d: 'M56,150 Q120,92 184,150', fill: '#2e3854' }));
-      [[80,60,1.6],[120,44,1.8],[158,62,1.5],[100,78,1.2],[140,80,1.2],[120,96,1.1]].forEach(function (st) {
-        svg.appendChild(svgEl('circle', { cx: st[0], cy: st[1], r: st[2], fill: '#ffe9a8', opacity: .85 }));
+  function galOpenChapter(ci) {
+    var ch = GAL_CHAPTERS[ci];
+    galSeenChapters[ci] = true;
+    galChapName.textContent = ch.chap + ' · ' + ch.name;
+    galTrack.innerHTML = '';
+    galStrip.innerHTML = '';
+    ch.imgs.forEach(function (num) {
+      var card = document.createElement('div');
+      card.className = 'gal-card';
+      var ph = document.createElement('div');
+      ph.className = 'gal-ph';
+      var im = document.createElement('img');
+      im.loading = 'lazy';
+      im.src = galImgs[num - 1].src;
+      im.alt = '作品';
+      ph.appendChild(im);
+      ph.addEventListener('click', function () { openLB(num - 1); });
+      var count = document.createElement('div');
+      count.className = 'gal-count';
+      count.textContent = num + ' / 32 · ' + ch.name;
+      card.appendChild(ph);
+      card.appendChild(count);
+      galTrack.appendChild(card);
+      galStrip.appendChild(document.createElement('i'));
+    });
+    galShowOnly(galChapter);
+    galTrack.scrollLeft = 0;
+    var cards = Array.prototype.slice.call(galTrack.children);
+    var cells = Array.prototype.slice.call(galStrip.children);
+    function paint(k) {
+      cells.forEach(function (c, j) { c.className = j < k ? 'done' : (j === k ? 'cur' : ''); });
+    }
+    paint(0);
+    if (galObserver) galObserver.disconnect();
+    galObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        e.target.classList.toggle('on', e.isIntersecting);
+        if (e.isIntersecting) paint(cards.indexOf(e.target));
       });
-    } else if (si === 4) {
-      svg.appendChild(svgEl('path', { d: 'M56,150 Q98,96 140,150', fill: '#8a9a7a', opacity: .6 }));
-      svg.appendChild(svgEl('path', { d: 'M100,150 Q140,104 184,150', fill: '#6e7f5e', opacity: .7 }));
-    } else {
-      svg.appendChild(svgEl('ellipse', { cx: 120, cy: 120, rx: 58, ry: 22, fill: 'none', stroke: '#f7ecd8', 'stroke-width': 1.6, 'stroke-dasharray': '6 6', opacity: .4 }));
+    }, { root: galTrack, threshold: .65 });
+    cards.forEach(function (c) { galObserver.observe(c); });
+    var dragging = false;
+    function seek(e) {
+      var r = galStrip.getBoundingClientRect();
+      var k = Math.max(0, Math.min(cards.length - 1, Math.floor((e.clientX - r.left) / r.width * cards.length)));
+      paint(k);
+      cards[k].scrollIntoView({ inline: 'center', block: 'nearest' });
     }
-    return svg;
+    galStrip.onpointerdown = function (e) { dragging = true; try { galStrip.setPointerCapture(e.pointerId); } catch (err) {} seek(e); };
+    galStrip.onpointermove = function (e) { if (dragging) seek(e); };
+    galStrip.onpointerup = function () { dragging = false; };
+    galStrip.onpointercancel = function () { dragging = false; };
+    hm('c0', 'gallery_stop', ch.name);
   }
 
-  var dots = htmlEl('div', 'cf-dots');
-  GALLERY_STOPS.forEach(function (stop, si) {
-    var card = htmlEl('div', 'cf-card' + (stop.empty ? ' empty' : ''));
-    card.appendChild(cfArtSVG(si));
-    var body = htmlEl('div', 'cf-body');
-    var title = htmlEl('div', 'cf-title');
-    title.textContent = stop.title;
-    body.appendChild(title);
-    var chap = htmlEl('div', 'cf-chap');
-    chap.textContent = stop.empty ? 'NEXT' : 'CHAPTER ' + (si + 1);
-    body.appendChild(chap);
-    card.appendChild(body);
-    card.addEventListener('click', function () {
-      if (cfDragged) return;
-      if (si === cfActive) openStop(si);
-      else setCfActive(si);
-    });
-    cfStage.appendChild(card);
-    cfCards.push(card);
-    dots.appendChild(htmlEl('span', 'cf-dot'));
-  });
-  cfStage.appendChild(dots);
-  var cfDots = dots.children;
-
-  function renderCf() {
-    cfCards.forEach(function (card, i) {
-      var d = i - cfActive;
-      var ad = Math.abs(d);
-      var scale = Math.max(.82, 1 - ad * .08);
-      card.style.transform = `translateX(${d * 168}px) translateZ(${-ad * 130}px) rotateY(${d * -32}deg) scale(${scale})`;
-      card.style.opacity = ad >= 2 ? '0' : (d === 0 ? '1' : '.55');
-      card.style.zIndex = 20 - ad;
-      card.style.pointerEvents = ad > 1 ? 'none' : 'auto';
-      cfDots[i].classList.toggle('active', i === cfActive);
-    });
-  }
-  function setCfActive(i) {
-    cfActive = Math.max(0, Math.min(GALLERY_STOPS.length - 1, i));
-    renderCf();
-  }
-  renderCf();
-
-  var touchX = null;
-  var cfDragged = false;
-  function markDragged() { cfDragged = true; setTimeout(function () { cfDragged = false; }, 300); }
-  cfStage.addEventListener('touchstart', function (e) { touchX = e.touches[0].clientX; }, { passive: true });
-  cfStage.addEventListener('touchend', function (e) {
-    if (touchX === null) return;
-    var dx = e.changedTouches[0].clientX - touchX;
-    if (dx < -40) { setCfActive(cfActive + 1); markDragged(); }
-    else if (dx > 40) { setCfActive(cfActive - 1); markDragged(); }
-    touchX = null;
-  });
-  var dragX = null, dragged = false;
-  cfStage.addEventListener('pointerdown', function (e) { dragX = e.clientX; dragged = false; });
-  cfStage.addEventListener('pointermove', function (e) { if (dragX !== null && Math.abs(e.clientX - dragX) > 6) dragged = true; });
-  cfStage.addEventListener('pointerup', function (e) {
-    if (dragX === null) return;
-    var dx = e.clientX - dragX;
-    if (dragged) {
-      if (dx < -40) setCfActive(cfActive + 1);
-      else if (dx > 40) setCfActive(cfActive - 1);
-      markDragged();
+  function galRenderAll() {
+    if (galAllRendered) return;
+    galGridAll.innerHTML = '';
+    for (var n = 1; n <= 31; n++) {
+      (function (num) {
+        var fig = document.createElement('figure');
+        var im = document.createElement('img');
+        im.loading = 'lazy';
+        im.src = galImgs[num - 1].src;
+        im.alt = '作品';
+        var cap = document.createElement('figcaption');
+        cap.textContent = num;
+        fig.appendChild(im);
+        fig.appendChild(cap);
+        fig.addEventListener('click', function () { openLB(num - 1); });
+        galGridAll.appendChild(fig);
+      })(n);
     }
-    dragX = null;
+    var last = document.createElement('figure');
+    var lastCard = document.createElement('div');
+    lastCard.className = 'gal-last';
+    lastCard.innerHTML = '<div>第 32 章</div><div>你想拍什么？</div>';
+    last.appendChild(lastCard);
+    last.addEventListener('click', function () { openLB(galImgs.length); });
+    galGridAll.appendChild(last);
+    galAllRendered = true;
+  }
+
+  galMap.querySelectorAll('.gal-pin[data-ch]').forEach(function (pin) {
+    pin.addEventListener('click', function () { galOpenChapter(parseInt(pin.getAttribute('data-ch'), 10)); });
   });
+  galAllBtn.addEventListener('click', function () {
+    hm('c0', 'gallery_all', 'gallery');
+    galRenderAll();
+    galShowOnly(galAll);
+  });
+  document.getElementById('galChapBack').addEventListener('click', galShowHome);
+  document.getElementById('galAllBack').addEventListener('click', galShowHome);
+  document.getElementById('gal32Back').addEventListener('click', galShowHome);
 
-  function openStop(si) {
-    currentStop = si;
-    var stop = GALLERY_STOPS[si];
-    stopName.textContent = stop.title;
-    stopGrid.innerHTML = '';
-    if (stop.empty) {
-      stopGrid.appendChild(buildEmpty());
-    } else {
-      stop.imgs.forEach(function (num) { stopGrid.appendChild(buildPhoto(num)); });
-    }
-    stopPrev.disabled = si === 0;
-    stopNext.disabled = si === GALLERY_STOPS.length - 1;
-    allView.style.display = 'none';
-    mapView.style.display = 'none';
-    stopView.style.display = '';
-    hm('c0', 'gallery_stop', stop.title);
-  }
-  function buildPhoto(num) {
-    var idx = num - 1;
-    var fig = document.createElement('figure');
-    fig.className = 'photo';
-    var im = document.createElement('img'); im.loading = 'lazy';
-    im.src = galImgs[idx].src;
-    im.alt = '作品';
-    var chip = document.createElement('span');
-    chip.className = 'chap-num';
-    chip.textContent = (num < 10 ? '0' : '') + num;
-    im.addEventListener('click', function () { openLB(idx); });
-    fig.appendChild(im);
-    fig.appendChild(chip);
-    return fig;
-  }
-  function buildEmpty() {
-    var empty = document.createElement('div');
-    empty.className = 'gal-empty';
-    empty.innerHTML = '<div class="empty-num">第 32 章</div><div class="empty-q">你想拍什么？</div>';
-    empty.addEventListener('click', function () { openLB(galImgs.length); });
-    return empty;
-  }
-
-  var allRendered = false;
-  function renderAll() {
-    if (allRendered) return;
-    allGrid.innerHTML = '';
-    for (var n = 1; n <= 31; n++) allGrid.appendChild(buildPhoto(n));
-    allGrid.appendChild(buildEmpty());
-    allRendered = true;
-  }
-
-  var tabMap = document.getElementById('tabMap');
-  var tabAll = document.getElementById('tabAll');
-  function showMode(mode) {
-    var isMap = mode === 'map';
-    stopView.style.display = 'none';
-    mapView.style.display = isMap ? '' : 'none';
-    allView.style.display = isMap ? 'none' : '';
-    tabMap.classList.toggle('active', isMap);
-    tabAll.classList.toggle('active', !isMap);
-    if (!isMap) renderAll();
-  }
-  tabMap.addEventListener('click', function () { showMode('map'); });
-  tabAll.addEventListener('click', function () { showMode('all'); });
-
-  function resetGalleryView() {
-    stopView.style.display = 'none';
-    showMode('map');
-  }
-  document.getElementById('stopBack').addEventListener('click', function () { resetGalleryView(); });
-  stopPrev.addEventListener('click', function () { if (currentStop > 0) openStop(currentStop - 1); });
-  stopNext.addEventListener('click', function () { if (currentStop < GALLERY_STOPS.length - 1) openStop(currentStop + 1); });
+  function resetGalleryView() { galShowHome(); }
 
   document.getElementById('lbPrev').addEventListener('click', function (e) { e.stopPropagation(); navLB(-1); });
   document.getElementById('lbNext').addEventListener('click', function (e) { e.stopPropagation(); navLB(1); });
