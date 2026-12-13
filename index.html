@@ -646,9 +646,17 @@
     #cover #toAsk { font-size: 16px; padding: 7px 20px; }
   }
 
-  /* 入口陷阱页：只有「进入」，点后音乐解锁并露出锁定页（2026-12-13 Joe 要求） */
+  /* 入口陷阱页：全屏不透明星空底色，只透星空不透锁定卡片；点后音乐解锁并露出锁定页 */
   #entryGate { position: fixed; inset: 0; z-index: 999; display: flex; align-items: center; justify-content: center;
-    background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    background:
+      radial-gradient(58% 42% at 18% 12%, rgba(91,116,174,.20), transparent 72%),
+      radial-gradient(46% 38% at 86% 78%, rgba(105,76,130,.13), transparent 74%),
+      radial-gradient(120% 90% at 50% 0%, #2c3854 0%, #232b3f 55%, #181e2c 100%);
+    background-color: #181e2c;
+    cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  /* 入口层在场时把星空画布抬到入口底色之上（pointer-events:none，不挡点击），ENTER 消失后自动回落 */
+  body:has(#entryGate:not(.gone)) #starfield,
+  body:has(#entryGate:not(.gone)) .star-sparkles { z-index: 1000; }
   #entryGate .entry-btn { font-family: "Press Start 2P", monospace; font-size: 26px; letter-spacing: .15em; padding: 24px 48px; }
   #entryGate.gone { display: none; }
 
