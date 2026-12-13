@@ -277,7 +277,7 @@
   #maopianCanvas.gone { opacity: 0; pointer-events: none; }
   #ovMaopian { z-index: 30; background: rgba(10,12,20,.94); flex-direction: column; gap: 16px; }
   #ovMaopian video { width: min(94vw, 960px); max-height: 76dvh; background: #000; border: 4px solid #2b2620; box-shadow: 8px 8px 0 #11151f; }
-  .maopian-title { font-family: "ZCOOL KuaiLe", "PingFang SC", sans-serif; font-size: clamp(16px, 4.6vw, 24px); color: #ffe9a8; letter-spacing: 2px; text-align: center; padding: 0 16px; line-height: 1.4; }
+  .maopian-title { font-family: "ZCOOL KuaiLe", "PingFang SC", sans-serif; font-size: clamp(15px, 4.4vw, 24px); color: #ffe9a8; letter-spacing: 2px; text-align: center; padding: 0 16px; line-height: 1.5; word-break: keep-all; }
 
   /* ===== 视频嵌入卡片 ===== */
   #player { background: transparent; }
@@ -1263,7 +1263,7 @@
 
   <!-- 毛片版：Blender 动画版，蛋糕页入口，播完/关闭回蛋糕页 -->
   <div id="ovMaopian" class="overlay hidden">
-    <div class="maopian-title">本来没想给你看这个，但实在是太好笑了</div>
+    <div class="maopian-title">本来没想给你看这个，<br>但实在是太好笑了</div>
     <video id="maopianVideo" src="assets/maopian.mp4" controls playsinline webkit-playsinline x5-playsinline preload="auto"></video>
     <button id="maopianClose" class="px-btn">关了关了</button>
   </div>
