@@ -1983,6 +1983,22 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     } catch (e) {}
   }
 
+  /* 28 号彩蛋语音：移动端常延后 preload=auto，进相册即显式 load，
+     等翻到第 28 张点感叹号时已缓冲好；只触发一次，避免重复 load 清掉缓冲。 */
+  var egg28PreloadStarted = false;
+  function preloadEgg28Audio() {
+    if (egg28PreloadStarted) return;
+    var audio = document.getElementById('egg28Audio');
+    if (!audio) return;
+    try {
+      audio.preload = 'auto';
+      if (audio.readyState >= 3) { egg28PreloadStarted = true; return; }
+      if (audio.networkState === 2) return;
+      egg28PreloadStarted = true;
+      audio.load();
+    } catch (e) {}
+  }
+
   function showOv(ov) {
     if (ov && ov.id === 'ov1') preloadLetterAudio(); /* 彩蛋链开始时兜底预加载清唱 */
     settleOv();
@@ -2009,6 +2025,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
 
   function show(name) {
     if (name === 'cover') preloadLetterAudio(); /* 进菜单即预加载贺信清唱 */
+    if (name === 'gallery') preloadEgg28Audio(); /* 进相册即预加载 28 号彩蛋语音 */
     settleView();
     if (curView === 'player' && name !== 'player') { film.pause(); intro.pause(); }
     Object.keys(views).forEach(function (k) {
