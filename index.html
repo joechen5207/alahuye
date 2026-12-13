@@ -1234,8 +1234,8 @@
   <audio id="egg2Audio" src="assets/egg2.m4a" preload="auto"></audio>
   <audio id="egg3Audio" src="assets/egg3.m4a" preload="auto"></audio>
   <audio id="letterAudio" src="assets/letter.m4a" preload="auto"></audio>
-  <audio id="bgm" src="assets/bgm.m4a" loop="loop" preload="auto"></audio>
-  <audio id="lockBgm" src="assets/lock_bgm.m4a" loop="loop" preload="auto"></audio>
+  <audio id="bgm" src="assets/bgm.m4a?v=2" loop="loop" preload="auto"></audio>
+  <audio id="lockBgm" src="assets/lock_bgm.m4a?v=2" loop="loop" preload="auto"></audio>
   <audio id="galleryBgm" src="assets/gallery_bgm.m4a" loop="loop" preload="auto"></audio>
 
   <!-- 弹窗 1：生日祝福 -->
@@ -1674,7 +1674,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (curView) setStage(viewStage(curView), false);
   }
   /* iOS 来电/Siri/息屏后 AudioContext 会进非标准 'interrupted' 状态，
-     只认 'suspended' 的话回前台 BGM/生日歌/清唱增益全哑：非 running 一律 resume */
+     只认 'suspended' 的话回前台生日歌全哑：非 running 一律 resume（BGM/清唱已直放不依赖它） */
   function resumeAudioCtx() {
     if (!audioCtx || audioCtx.state === 'running') return;
     try {
@@ -1703,20 +1703,26 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   /* ===== 全站音乐管理器：单通道交叉淡化，任何时刻最多一首背景乐在响 =====
      音乐线：锁定页 Vienna(lock_bgm) → 密码门/A NOTE/主菜单 This Is the Age(bgm)
      → 摄影展口哨(gallery_bgm) → 视频/彩蛋/贺信无背景乐（原声/语音/清唱独占）
-     → 结尾蛋糕生日歌合成。切换 1.2s 交叉淡化；语音/清唱 duck 避让；
+     → 结尾蛋糕生日歌合成。语音/清唱 duck 避让；
      静音开关（锁定页喇叭）全局一致；切后台暂停、回前台恢复。
-     iOS 上 audio.volume 不可调，统一走 Web Audio GainNode，失败回退 volume。 */
+     三轨普通元素直放，增益烘进音频文件（lock/age 原 0.40=-7.96dB 已烘，
+     口哨 1.0 不动），src 加 ?v=2 防微信缓存旧响文件。原走 Web Audio
+     GainNode，iOS 微信放过视频/中断后 AudioContext 进 interrupted 且
+     resume 不回来，元素照常"在播"却全程哑（菜单曲 20 秒无声、相册口哨
+     间歇无声、信清唱无声同根因，清唱已先改直放）。淡化只用 el.volume
+     （桌面/安卓有效）；iOS volume 不可调，淡出检测到 volume 没降就立即
+     pause 直接切换，绝不叠播、绝不哑着。 */
   var bgm = document.getElementById('bgm');
   var musicTracks = {
-    lock:    { el: document.getElementById('lockBgm'),    vol: 0.40, node: null, target: 0, timer: null, volTimer: null },
-    age:     { el: bgm,                                   vol: 0.40, node: null, target: 0, timer: null, volTimer: null },
+    lock:    { el: document.getElementById('lockBgm'),    target: 0, timer: null, volTimer: null },
+    age:     { el: bgm,                                   target: 0, timer: null, volTimer: null },
     /* 口哨不压低，和其他 BGM 同声量（2026-12-13 Joe 明确要求）。
        实测响度：菜单曲 -9.43 LUFS / 均值 -12.4dB，增益 0.40（-8.0dB）后
        约 -17.4 LUFS / -20.4dB；口哨文件 -16.16 LUFS / 均值 -22.5dB
        （含循环尾 5 秒静音拉低均值），增益 1.0 时两项指标正好夹住菜单曲
        有效响度，听感一致。口哨峰值仅 -10.7dB，增益 1.0 无削波风险。
-       无 GainNode 时 volume 回退路径上限本就是 1，不受影响。 */
-    gallery: { el: document.getElementById('galleryBgm'), vol: 1.0, node: null, target: 0, timer: null, volTimer: null }
+       直放后菜单曲增益已烘进文件，口哨文件本身即同声量，不再动。 */
+    gallery: { el: document.getElementById('galleryBgm'), target: 0, timer: null, volTimer: null }
   };
   var musicWant = null;        /* 当前阶段想要的背景乐（null=无） */
   var musicMuted = false;      /* 全局静音（锁定页喇叭） */
@@ -1724,47 +1730,33 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   var musicDucked = false;     /* 语音/清唱避让中 */
   var musicHardStopped = false; /* 报幕期间硬停锁：所有 BGM 轨道停死，任何补播路径不得拉回 */
   var lockBgmStartedOnce = false;
-  function musicRoute(t) {
-    if (t.node || !audioCtx) return;
-    try {
-      var src = audioCtx.createMediaElementSource(t.el);
-      t.node = audioCtx.createGain();
-      t.node.gain.value = 0;
-      src.connect(t.node); t.node.connect(audioCtx.destination);
-      try { t.el.volume = 1; } catch (e) {}
-    } catch (e) { t.node = null; }
-  }
   function musicGainTo(t, v, dur, slowStart) {
     t.target = v;
-    if (t.node && audioCtx) {
-      var now = audioCtx.currentTime;
-      t.node.gain.cancelScheduledValues(now);
-      t.node.gain.setValueAtTime(t.node.gain.value, now);
-      if (slowStart && v > 0) {
-        /* 锁定页首次进入：先缓到低增益再慢慢推满，避免没戴耳机被突然吓到 */
-        t.node.gain.linearRampToValueAtTime(v * 0.3, now + dur * 0.45);
-        t.node.gain.linearRampToValueAtTime(v, now + dur);
-      } else {
-        t.node.gain.linearRampToValueAtTime(v, now + dur);
-      }
-    } else {
-      if (t.volTimer) clearInterval(t.volTimer);
-      var start = t.el.volume, steps = Math.max(1, Math.round(dur * 20)), i = 0;
-      t.volTimer = setInterval(function () {
-        i++;
-        var f = i / steps;
-        if (slowStart && v > start) f = f * f; /* 缓起步 */
-        t.el.volume = Math.max(0, Math.min(1, start + (v - start) * f));
-        if (i >= steps) { clearInterval(t.volTimer); t.volTimer = null; }
-      }, 50);
-    }
+    if (t.volTimer) clearInterval(t.volTimer);
+    var start = t.el.volume, steps = Math.max(1, Math.round(dur * 20)), i = 0;
+    t.volTimer = setInterval(function () {
+      i++;
+      var f = i / steps;
+      if (slowStart && v > start) f = f * f; /* 锁定页首次缓起步（volume 可调平台） */
+      try { t.el.volume = Math.max(0, Math.min(1, start + (v - start) * f)); } catch (e) {}
+      if (i >= steps) { clearInterval(t.volTimer); t.volTimer = null; }
+    }, 50);
   }
   function musicFadeOut(t, dur) {
     if (t.el.paused && t.target === 0) return;
+    var volBefore = t.el.volume;
     musicGainTo(t, 0, dur);
     if (t.timer) clearTimeout(t.timer);
+    /* iOS volume 不可调：淡出没真降下来就立即 pause 直接切换，
+       不让两首全音量叠播 1.2 秒。volume 可调平台走满淡出再 pause。 */
     t.timer = setTimeout(function () {
       t.timer = null;
+      if (t.target === 0 && t.el.volume >= volBefore - 0.01) {
+        if (t.volTimer) { clearInterval(t.volTimer); t.volTimer = null; }
+        t.el.pause();
+      }
+    }, 90);
+    setTimeout(function () {
       if (t.target === 0) t.el.pause();
     }, dur * 1000 + 60);
   }
@@ -1777,9 +1769,6 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       t.target = 0;
       if (t.timer) { clearTimeout(t.timer); t.timer = null; }
       if (t.volTimer) { clearInterval(t.volTimer); t.volTimer = null; }
-      if (t.node && audioCtx) {
-        try { t.node.gain.cancelScheduledValues(audioCtx.currentTime); t.node.gain.setValueAtTime(0, audioCtx.currentTime); } catch (e) {}
-      }
       try { t.el.volume = 0; } catch (e) {}
       try { t.el.pause(); } catch (e) {}
       try { t.el.muted = true; } catch (e) {}
@@ -1788,15 +1777,10 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   function releaseHardStopMusic() { musicHardStopped = false; }
   function musicFadeIn(name, t, dur) {
     if (musicHardStopped) return;
-    ensureAudio();
-    musicRoute(t);
     if (t.timer) { clearTimeout(t.timer); t.timer = null; }
     try { t.el.muted = false; } catch (e) {}
-    /* hardStopMusic 把 el.volume 压到 0；走 GainNode 时必须恢复 1，
-       否则增益淡入了、元素音量还是 0，听着像没声。无 node 时由 volume 淡入接管。 */
-    if (t.node) { try { t.el.volume = 1; } catch (e) {} }
     if (t.el.paused) {
-      if (!t.node) { try { t.el.volume = 0; } catch (e) {} }
+      try { t.el.volume = 0; } catch (e) {}
       var p = t.el.play();
       if (p && p.catch) p.catch(function () {
         /* play 被拒（iOS 中断/迟到起播竞态）不能吞掉就不管：预缓存后
@@ -1809,7 +1793,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       });
     }
     var firstLock = (name === 'lock' && !lockBgmStartedOnce);
-    if (t.target !== t.vol) musicGainTo(t, t.vol, dur, firstLock);
+    if (t.target !== 1) musicGainTo(t, 1, dur, firstLock);
     if (firstLock) { lockBgmStartedOnce = true; hm('c0', 'e05', 'p01'); }
   }
   function setMusic(name) {
@@ -1926,7 +1910,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       Object.keys(musicTracks).forEach(function (k) {
         var t = musicTracks[k];
         out.tracks[k] = { paused: t.el.paused, target: t.target,
-          gain: t.node ? t.node.gain.value : t.el.volume, time: t.el.currentTime };
+          gain: t.el.volume, time: t.el.currentTime };
       });
       return out;
     }
