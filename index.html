@@ -736,6 +736,14 @@
     align-items: center; justify-content: center; gap: 14px; color: #ffe9a8; text-align: center; padding: 24px 16px; }
   @media (min-width: 900px) { .gal-map-wrap { max-width: 680px; } .gal-grid-all { grid-template-columns: repeat(6, 1fr); } }
 
+
+  /* 报幕：黑屏星空 + 像素车横穿（戴耳机分支，视频开始前） */
+  #voiceIntro { position: fixed; inset: 0; z-index: 55; background: #05070f; }
+  #voiceIntro.hidden { display: none; }
+  #voiceRoad { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+  .voice-cap { position: absolute; left: 0; right: 0; bottom: calc(12% + env(safe-area-inset-bottom));
+    text-align: center; font-family: "ZCOOL KuaiLe", "PingFang SC", sans-serif;
+    font-size: clamp(18px, 5vw, 24px); letter-spacing: 4px; color: #f7ecd8; text-shadow: 0 2px 8px #000; }
 </style>
 </head>
 <body>
@@ -946,6 +954,14 @@
     <div class="player-caption">· FOR YOU · 01.18 ·</div>
     <button id="filmSkip" class="film-skip" type="button">视频播不了？点这里直接打开视频</button>
   </section>
+
+
+  <!-- 报幕层：戴耳机确认后、片头前 -->
+  <div id="voiceIntro" class="hidden" aria-hidden="true">
+    <canvas id="voiceRoad"></canvas>
+    <div class="voice-cap">在路上了，别急</div>
+  </div>
+  <audio id="introVoice" src="assets/intro_voice.m4a" preload="auto"></audio>
 
   <!-- 视图 5：摄影作品集 -->
   <section id="gallery" class="view hidden">
@@ -1869,15 +1885,96 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   }
 
   document.getElementById('toAsk').addEventListener('click', function () { hm('c0', 'to_film', 'cover'); setAskSource('direct'); show('ask'); });
-  document.getElementById('yesHead').addEventListener('click', function () { hm('c0', 'headset_yes', 'ask'); stopBgm(); show('ready'); });
-  document.getElementById('noHead').addEventListener('click', function () { hm('c0', 'headset_no', 'ask'); stopBgm(); showOv(ov8); });
-  document.getElementById('ov8Ok').addEventListener('click', function () { hm('c0', 'ov8_continue', 'ov8'); stopBgm(); hideAllOv(); show('ready'); });
-  document.getElementById('toPlay').addEventListener('click', function () {
+  var headsetYes = false;
+  document.getElementById('yesHead').addEventListener('click', function () { hm('c0', 'headset_yes', 'ask'); headsetYes = true; stopBgm(); show('ready'); });
+  document.getElementById('noHead').addEventListener('click', function () { hm('c0', 'headset_no', 'ask'); headsetYes = false; stopBgm(); showOv(ov8); });
+  document.getElementById('ov8Ok').addEventListener('click', function () { hm('c0', 'ov8_continue', 'ov8'); headsetYes = false; stopBgm(); hideAllOv(); show('ready'); });
+  function startPlayer() {
     show('player');
     ensureAudio();
     setMusic(null);
     hm('c0', 'play', 'p08');
     showIntro();
+  }
+  /* 报幕：Joe 录音 + 黑屏星空像素车横穿，播完进片头；音频失败直接进片头不卡死 */
+  var voiceIntroEl = document.getElementById('voiceIntro');
+  var introVoice = document.getElementById('introVoice');
+  function playVoiceIntro() {
+    var done = false, raf = null, timer = null;
+    var canvas = document.getElementById('voiceRoad');
+    var ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
+    var startT = performance.now();
+    var durMs = (isFinite(introVoice.duration) && introVoice.duration > 0) ? introVoice.duration * 1000 : 10560;
+    function finish() {
+      if (done) return; done = true;
+      if (raf) cancelAnimationFrame(raf);
+      if (timer) clearTimeout(timer);
+      try { introVoice.pause(); } catch (e) {}
+      voiceIntroEl.classList.add('hidden');
+      startPlayer();
+    }
+    function R(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); }
+    function draw(now) {
+      if (done) return;
+      raf = requestAnimationFrame(draw);
+      if (!ctx) return;
+      var W = Math.max(80, Math.floor(window.innerWidth / 4));
+      var H = Math.max(60, Math.floor(window.innerHeight / 4));
+      if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; ctx.imageSmoothingEnabled = false; }
+      var t = (now - startT) / 1000;
+      var prog = Math.min(1, (now - startT) / durMs);
+      ctx.fillStyle = '#05070f'; ctx.fillRect(0, 0, W, H);
+      var seed = 42;
+      for (var i = 0; i < Math.floor(W / 3); i++) {
+        seed = (seed * 1103515245 + 12345) % 2147483648;
+        var sx = seed % W; seed = (seed * 1103515245 + 12345) % 2147483648;
+        var sy = seed % Math.floor(H * 0.62);
+        ctx.globalAlpha = 0.4 + 0.6 * Math.abs(Math.sin(t * 1.6 + i));
+        R(sx, sy, i % 9 === 0 ? 2 : 1, i % 9 === 0 ? 2 : 1, i % 5 === 0 ? '#ffe9a8' : '#ffffff');
+      }
+      ctx.globalAlpha = 1;
+      var mx = W - 24, my = 6;
+      R(mx, my, 5, 1, '#f7ecd8'); R(mx - 1, my + 1, 7, 3, '#f7ecd8'); R(mx, my + 4, 5, 1, '#f7ecd8');
+      var roadY = H - Math.max(18, Math.floor(H * 0.22));
+      R(0, roadY, W, H - roadY, '#141a28'); R(0, roadY, W, 1, '#3d4a68');
+      var dashOff = prog * W * 1.6;
+      for (var dx = -(dashOff % 16); dx < W; dx += 16) R(dx, roadY + 6, 7, 1, '#ffe9a8');
+      /* 像素车（复用锁定页画法，车头朝右） */
+      var x = -60 + prog * (W + 120), y = roadY - 20 + Math.round(Math.sin(t * 9) * 0.6);
+      var OUT = '#14100d', BODY = '#c94f38', BODY_D = '#a53e2c', GLASS = '#a9c8dd', CABIN = '#1d2436', SKIN = '#e8b48c', HAIR = '#23201e', JACKET = '#3a4a63';
+      ctx.globalAlpha = 0.24; ctx.fillStyle = '#ffe9a8';
+      ctx.beginPath(); ctx.moveTo(x + 53, y + 11); ctx.lineTo(x + 88, y + 6); ctx.lineTo(x + 88, y + 19); ctx.lineTo(x + 53, y + 14); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 1;
+      R(x + 3, y + 9, 48, 7, BODY); R(x + 3, y + 14, 48, 2, BODY_D);
+      R(x + 50, y + 10, 3, 5, BODY); R(x + 51, y + 11, 2, 2, '#ffe9a8'); R(x + 2, y + 11, 1, 2, '#ff5a3c');
+      R(x + 11, y + 2, 27, 2, BODY); R(x + 10, y + 3, 3, 7, BODY); R(x + 37, y + 3, 2, 7, BODY);
+      R(x + 13, y + 4, 9, 5, GLASS); R(x + 22, y + 3, 2, 7, BODY); R(x + 24, y + 4, 13, 5, CABIN);
+      R(x + 29, y + 3, 5, 2, HAIR); R(x + 30, y + 5, 4, 3, SKIN); R(x + 31, y + 8, 3, 1, HAIR);
+      R(x + 30, y + 6, 5, 1, '#dfe7ee'); R(x + 28, y + 8, 7, 2, JACKET);
+      R(x + 24, y + 10, 2, 5, SKIN);
+      [x + 12, x + 43].forEach(function (cx) {
+        var cy = y + 16;
+        R(cx - 4, cy - 3, 8, 7, '#191919'); R(cx - 3, cy - 4, 6, 1, '#191919'); R(cx - 3, cy + 3, 6, 1, '#191919');
+        var ang = t * 7;
+        for (var s2 = 0; s2 < 3; s2++) { var a = ang + s2 * 2.094;
+          R(cx + Math.cos(a) * 2.4 - 0.5, cy + Math.sin(a) * 2.4 - 0.5, 1, 1, '#f7ecd8');
+          R(cx - Math.cos(a) * 2.4 - 0.5, cy - Math.sin(a) * 2.4 - 0.5, 1, 1, '#f7ecd8'); }
+        R(cx - 1, cy - 1, 2, 2, '#c9cfda');
+      });
+    }
+    voiceIntroEl.classList.remove('hidden');
+    setMusic(null);
+    timer = setTimeout(finish, durMs + 3000);
+    introVoice.onended = finish;
+    introVoice.onerror = finish;
+    try { introVoice.currentTime = 0; } catch (e) {}
+    var p = introVoice.play();
+    if (p && p.catch) p.catch(finish);
+    raf = requestAnimationFrame(draw);
+  }
+  document.getElementById('toPlay').addEventListener('click', function () {
+    ensureAudio();
+    if (headsetYes) playVoiceIntro(); else startPlayer();
   });
   document.getElementById('backBtn').addEventListener('click', function () {
     hm('c0', 'film_back', 'player');
