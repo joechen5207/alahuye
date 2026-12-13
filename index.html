@@ -1924,6 +1924,18 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   document.getElementById('noHead').addEventListener('click', function () { hm('c0', 'headset_no', 'ask'); headsetYes = false; stopBgm(); showOv(ov8); });
   document.getElementById('ov8Ok').addEventListener('click', function () { hm('c0', 'ov8_continue', 'ov8'); headsetYes = false; stopBgm(); hideAllOv(); show('ready'); });
   function startPlayer() {
+    /* 进 player 前硬停报幕/彩蛋/BGM，不等淡出，防迟到播放叠进微信小视频（2026-12-13） */
+    voiceIntroActive = false;
+    try { introVoice.pause(); introVoice.muted = true; } catch (e) {}
+    [typeof eggAudio !== 'undefined' ? eggAudio : null,
+     typeof egg2Audio !== 'undefined' ? egg2Audio : null,
+     typeof egg3Audio !== 'undefined' ? egg3Audio : null].forEach(function (a) { if (a) { try { a.pause(); } catch (e) {} } });
+    Object.keys(musicTracks).forEach(function (k) {
+      var t = musicTracks[k]; t.target = 0;
+      if (t.timer) { clearTimeout(t.timer); t.timer = null; }
+      if (t.volTimer) { clearInterval(t.volTimer); t.volTimer = null; }
+      try { t.el.pause(); } catch (e) {}
+    });
     show('player');
     ensureAudio();
     setMusic(null);
@@ -1933,6 +1945,9 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   /* 报幕：Joe 录音 + 黑屏星空像素车横穿，播完进片头；音频失败直接进片头不卡死 */
   var voiceIntroEl = document.getElementById('voiceIntro');
   var introVoice = document.getElementById('introVoice');
+  var voiceIntroActive = false;
+  /* 报幕已结束却迟到起播（微信缓冲竞态）立即掐掉，防叠进小视频 */
+  introVoice.addEventListener('playing', function () { if (!voiceIntroActive) { try { introVoice.pause(); } catch (e) {} } });
   function playVoiceIntro() {
     var done = false, raf = null, timer = null;
     var canvas = document.getElementById('voiceRoad');
@@ -1941,9 +1956,11 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     var durMs = (isFinite(introVoice.duration) && introVoice.duration > 0) ? introVoice.duration * 1000 : 10560;
     function finish() {
       if (done) return; done = true;
+      voiceIntroActive = false;
       if (raf) cancelAnimationFrame(raf);
       if (timer) clearTimeout(timer);
-      try { introVoice.pause(); } catch (e) {}
+      introVoice.onended = null; introVoice.onerror = null;
+      try { introVoice.pause(); introVoice.muted = true; introVoice.currentTime = 0; } catch (e) {}
       voiceIntroEl.classList.add('hidden');
       startPlayer();
     }
@@ -1997,6 +2014,8 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       });
     }
     voiceIntroEl.classList.remove('hidden');
+    voiceIntroActive = true;
+    introVoice.muted = false;
     setMusic(null);
     timer = setTimeout(finish, durMs + 3000);
     introVoice.onended = finish;
