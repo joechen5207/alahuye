@@ -1966,38 +1966,82 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     navRestore(target);
   });
 
-  /* 贺信清唱约 641KB：移动端常延后 preload=auto，进菜单即显式 load，
-     彩蛋链开始再兜底一次；只触发一次，避免重复 load 清掉已缓冲数据。 */
-  var letterPreloadStarted = false;
-  function preloadLetterAudio() {
-    if (letterPreloadStarted) return;
-    var audio = document.getElementById('letterAudio');
-    if (!audio) return;
+  /* ===== 全站预缓存：进页面（ENTER 前后）空闲时分批加载全部音频/视频/照片 =====
+     移动端常延后甚至忽略 preload=auto，所以逐个显式 load()。
+     顺序：先只下首屏 Vienna(lock_bgm)，等它 canplay（或超时）后再开队列，
+     不抢首屏；队列并发 3、批次间让出空闲时间。
+     已在播/已播过/已缓冲/正在下载的元素绝不 load() 重启，免得打断播放或清掉缓冲。
+     主片 film.mp4 太大（12MB）不在此列，仍走进摄影展后的 scheduleFilmPreload。 */
+  var preloadAllStarted = false;
+  function preloadMediaEl(el, done) {
+    if (!el) { done(); return; }
     try {
-      audio.preload = 'auto';
-      /* 已能流畅播放则无需处理；正在下载时先不重启，彩蛋链开始时再复查。 */
-      if (audio.readyState >= 3) { letterPreloadStarted = true; return; }
-      if (audio.networkState === 2) return;
-      letterPreloadStarted = true;
-      audio.load();
-    } catch (e) {}
+      el.preload = 'auto';
+      if (!el.paused || el.currentTime > 0.1 || el.readyState >= 3) { done(); return; }
+      var finished = false;
+      var timer = setTimeout(finish, 10000); /* 弱网单项最多等 10 秒，不堵死队列（下载本身继续） */
+      function finish() {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        el.removeEventListener('canplaythrough', finish);
+        el.removeEventListener('error', finish);
+        done();
+      }
+      el.addEventListener('canplaythrough', finish);
+      el.addEventListener('error', finish);
+      if (el.networkState !== 2) el.load(); /* 已在下载就只等，不重启 */
+    } catch (e) { done(); }
   }
-
-  /* 28 号彩蛋语音：移动端常延后 preload=auto，进相册即显式 load，
-     等翻到第 28 张点感叹号时已缓冲好；只触发一次，避免重复 load 清掉缓冲。 */
-  var egg28PreloadStarted = false;
-  function preloadEgg28Audio() {
-    if (egg28PreloadStarted) return;
-    var audio = document.getElementById('egg28Audio');
-    if (!audio) return;
-    try {
-      audio.preload = 'auto';
-      if (audio.readyState >= 3) { egg28PreloadStarted = true; return; }
-      if (audio.networkState === 2) return;
-      egg28PreloadStarted = true;
-      audio.load();
-    } catch (e) {}
+  function preloadImageUrl(url, done) {
+    var im = new Image();
+    im.onload = im.onerror = function () { done(); };
+    im.src = url;
   }
+  function startPreloadAll() {
+    if (preloadAllStarted) return;
+    preloadAllStarted = true;
+    var mediaIds = ['introVoice', 'egg28Audio', 'eggAudio', 'egg2Audio', 'egg3Audio',
+      'galleryBgm', 'letterAudio', 'bgm', 'intro', 'voiceMonkey'];
+    var queue = mediaIds.map(function (id) {
+      return function (done) { preloadMediaEl(document.getElementById(id), done); };
+    });
+    /* 31 张照片 + 海报/贴纸，排在音频之后（音频更怕迟到） */
+    var imgUrls = [];
+    for (var n = 1; n <= 31; n++) imgUrls.push('assets/gal' + n + '.jpg');
+    imgUrls.push('assets/poster.jpg', 'assets/sticker.png');
+    imgUrls.forEach(function (u) {
+      queue.push(function (done) { preloadImageUrl(u, done); });
+    });
+    var idx = 0, active = 0;
+    function pump() {
+      while (active < 3 && idx < queue.length) {
+        active++;
+        queue[idx++](function () {
+          active--;
+          /* 每项完成让出一帧空闲再补位，不占主线程/带宽尖峰 */
+          if ('requestIdleCallback' in window) requestIdleCallback(pump, { timeout: 800 });
+          else setTimeout(pump, 30);
+        });
+      }
+    }
+    /* 先保首屏 Vienna：显式 load，等 canplay 或最多 3.5 秒再开其余队列 */
+    var lockEl = document.getElementById('lockBgm');
+    var kicked = false;
+    function kick() { if (!kicked) { kicked = true; pump(); } }
+    if (lockEl && lockEl.paused && lockEl.currentTime <= 0.1 && lockEl.readyState < 3) {
+      lockEl.addEventListener('canplay', kick);
+      setTimeout(kick, 3500);
+      try { lockEl.preload = 'auto'; if (lockEl.networkState !== 2) lockEl.load(); } catch (e) { kick(); }
+    } else {
+      kick();
+    }
+  }
+  /* 进页面立即启动：先下 Vienna，其余等它 canplay 后空闲分批（ENTER 前就开始） */
+  startPreloadAll();
+  /* 旧调用点保留：进菜单/相册/彩蛋链时若还没启动则立即启动（幂等） */
+  function preloadLetterAudio() { startPreloadAll(); }
+  function preloadEgg28Audio() { startPreloadAll(); }
 
   function showOv(ov) {
     if (ov && ov.id === 'ov1') preloadLetterAudio(); /* 彩蛋链开始时兜底预加载清唱 */
@@ -3405,22 +3449,6 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
 
     /* 便于自测/排查 */
     window.__lockIcs = { build: buildIcs };
-  })();
-
-  /* 相册预缓存：页面空闲时后台逐张预加载 31 张照片，进相册不等待 */
-  (function preloadGallery(){
-    var imgs = Array.prototype.slice.call(document.querySelectorAll('#gallery img[data-src], #gallery img[src]'));
-    var urls = [];
-    imgs.forEach(function(im){ var u = im.getAttribute('data-src') || im.getAttribute('src'); if(u && urls.indexOf(u)<0) urls.push(u); });
-    var i = 0;
-    function next(){
-      if(i >= urls.length) return;
-      var im = new Image();
-      im.onload = im.onerror = function(){ i++; setTimeout(next, 30); };
-      im.src = urls[i];
-    }
-    if('requestIdleCallback' in window) requestIdleCallback(function(){ setTimeout(next, 800); }, {timeout: 3000});
-    else setTimeout(next, 1500);
   })();
 
   /* 入口页点击即消失（同一次点击解锁音乐自动播放） */
