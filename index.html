@@ -1622,7 +1622,10 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   var musicTracks = {
     lock:    { el: document.getElementById('lockBgm'),    vol: 0.40, node: null, target: 0, timer: null, volTimer: null },
     age:     { el: bgm,                                   vol: 0.40, node: null, target: 0, timer: null, volTimer: null },
-    gallery: { el: document.getElementById('galleryBgm'), vol: 0.25, node: null, target: 0, timer: null, volTimer: null }
+    /* 口哨文件本身均值约 -22.5dB，比菜单曲低约 10dB；增益再压到 0.25 就比
+       菜单低约 14dB，手机外放等于没播（2026-12-13 Joe 进相册听不到）。
+       0.6 仍比菜单低一截、保持低音量陪衬，但听得见。 */
+    gallery: { el: document.getElementById('galleryBgm'), vol: 0.6, node: null, target: 0, timer: null, volTimer: null }
   };
   var musicWant = null;        /* 当前阶段想要的背景乐（null=无） */
   var musicMuted = false;      /* 全局静音（锁定页喇叭） */
@@ -1704,7 +1707,15 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (t.el.paused) {
       if (!t.node) { try { t.el.volume = 0; } catch (e) {} }
       var p = t.el.play();
-      if (p && p.catch) p.catch(function () {});
+      if (p && p.catch) p.catch(function () {
+        /* play 被拒（iOS 中断/迟到起播竞态）不能吞掉就不管：预缓存后
+           canplay 不会再触发，不重试就整个阶段哑着。稍后仍想要这首就补播，
+           另有任意点按自愈兜底（见 musicHealOnTap）。 */
+        setTimeout(function () {
+          if (!musicHardStopped && musicWant === name && musicInteracted &&
+              !musicMuted && !musicDucked && !document.hidden && t.el.paused) syncMusic();
+        }, 800);
+      });
     }
     var firstLock = (name === 'lock' && !lockBgmStartedOnce);
     if (t.target !== t.vol) musicGainTo(t, t.vol, dur, firstLock);
@@ -1765,6 +1776,13 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   }
   document.addEventListener('pointerdown', musicFirstGesture, true);
   document.addEventListener('touchstart', musicFirstGesture, { capture: true, passive: true });
+  /* 自愈：当前阶段想要背景乐、却因 play 被拒/中断停在 paused 时，
+     任意一次点按就补播，不等切视图。静音/duck/硬停/弹窗（want=null）不触发，
+     点静音按钮时 pointerdown 在 click 切换之前，按旧状态判断不会误播。 */
+  document.addEventListener('pointerdown', function () {
+    if (musicHardStopped || !musicWant || !musicInteracted || musicMuted || musicDucked || document.hidden) return;
+    if (musicTracks[musicWant].el.paused) syncMusic();
+  }, true);
   /* 静音管 BGM + 合成生日歌（bdayMaster 增益跟随 musicMuted，静音时歌照常
      推进只是无声，取消静音从当前小节恢复）；视频/彩蛋语音/清唱不受影响 */
   function applyBdayMute() {
