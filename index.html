@@ -2143,6 +2143,8 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     try {
       el.preload = 'auto';
       if (!el.paused || el.currentTime > 0.1 || el.readyState >= 3) { done(); return; }
+      /* 信已打开后预缓存队列才轮到清唱：load() 会重置元素掐掉刚起播/待重试的清唱 */
+      if (el.id === 'letterAudio' && typeof progressState !== 'undefined' && progressState.letterOpened) { done(); return; }
       var finished = false;
       var timer = setTimeout(finish, 10000); /* 弱网单项最多等 10 秒，不堵死队列（下载本身继续） */
       function finish() {
@@ -2668,6 +2670,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     letterPaper.style.display = 'none';
     var lrb = document.getElementById('letterRetry');
     if (lrb) lrb.style.display = 'none';
+    if (typeof letterWanted !== 'undefined') letterWanted = false;
     letterAudio.pause();
     letterAudio.currentTime = 0;
     stopBgm();
@@ -3296,32 +3299,19 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   var letterSeal = document.getElementById('letterSeal');
   var letterPaper = document.getElementById('letterPaper');
   var letterAudio = document.getElementById('letterAudio');
-  /* 贺信清唱响度平衡：letter.m4a 实测 -13.8 LUFS / 峰值 -0.4dB，
-     比彩蛋语音（约 -21 LUFS）响约 7dB，开信易突兀。
-     增益降到 0.6（-4.4dB → 约 -18.2 LUFS，峰值约 -4.8dB）并淡入；
-     iOS 上 audio.volume 不可调，走 Web Audio 增益，失败回退 volume。 */
-  var LETTER_GAIN = 0.6;
-  var letterGainNode = null, letterRouted = false;
+  /* 贺信清唱：普通元素直放，绝不接 Web Audio 增益节点。
+     原实现首次播放时 createMediaElementSource 路由到 GainNode 压增益，
+     但 iOS 微信放过视频后 AudioContext 会进 interrupted 且 resume 不回来，
+     元素照常"在播"（currentTime 走、不报错、不出重试按钮）却全程哑着
+     （2026-12-13 Joe 实测信页无声；彩蛋语音直放一直正常）。
+     响度平衡改烘进文件：letter.m4a 已整体 -4.4dB 重编码，
+     实测 -18.18 LUFS / 峰值 -4.8dB（原 -13.8 LUFS / -0.4dB），
+     与原增益 0.6 的听感一致，各平台一致，不依赖 volume 可调。 */
+  var letterWanted = false; /* 信已打开且清唱应处于播放中（自愈/回前台补播依据） */
   function playLetter() {
-    ensureAudio();
-    letterAudio.currentTime = 0;
-    try {
-      if (audioCtx && !letterRouted) {
-        var srcNode = audioCtx.createMediaElementSource(letterAudio);
-        letterGainNode = audioCtx.createGain();
-        srcNode.connect(letterGainNode);
-        letterGainNode.connect(audioCtx.destination);
-        letterRouted = true;
-      }
-    } catch (e) { letterGainNode = null; }
-    if (letterGainNode && audioCtx) {
-      var t = audioCtx.currentTime;
-      letterGainNode.gain.cancelScheduledValues(t);
-      letterGainNode.gain.setValueAtTime(0.0001, t);
-      letterGainNode.gain.exponentialRampToValueAtTime(LETTER_GAIN, t + 1.2);
-    } else {
-      try { letterAudio.volume = LETTER_GAIN; } catch (e) {}
-    }
+    letterWanted = true;
+    try { letterAudio.currentTime = 0; } catch (e) {}
+    try { letterAudio.muted = false; letterAudio.volume = 1; } catch (e) {}
     var lp = letterAudio.play();
     if (lp && lp.catch) lp.catch(function () {
       /* 清唱起播失败：露出重试按钮可重触发，不让信封白开 */
@@ -3333,6 +3323,22 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   letterAudio.addEventListener('playing', function () {
     var rb = document.getElementById('letterRetry');
     if (rb) rb.style.display = 'none';
+  });
+  letterAudio.addEventListener('ended', function () { letterWanted = false; });
+  /* 自愈：信已打开、清唱却停在 paused（起播被拒/中断/回前台续播失败）时，
+     在信页任意点按即补播，不等重试按钮。看完了/重试按钮本身不触发
+     （前者马上关信，后者 click 会从头播）。 */
+  ovLetter.addEventListener('pointerdown', function (e) {
+    if (!letterWanted || letterPaper.style.display === 'none') return;
+    if (e.target && (e.target.id === 'letterClose' || e.target.id === 'letterRetry')) return;
+    if (letterAudio.paused && !letterAudio.ended) {
+      duckBgm(true);
+      var hp = letterAudio.play();
+      if (hp && hp.catch) hp.catch(function () {
+        var rb = document.getElementById('letterRetry');
+        if (rb) rb.style.display = '';
+      });
+    }
   });
   letterAudio.addEventListener('error', function () {
     var rb = document.getElementById('letterRetry');
@@ -3355,6 +3361,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   document.getElementById('letterClose').addEventListener('click', function () {
     hm('c0', 'letter_close', 'ovLetter');
     endingReached = true;
+    letterWanted = false;
     letterAudio.pause();
     letterAudio.currentTime = 0;
     stopBgm();
@@ -3654,7 +3661,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       /* 报幕续播；清唱/小视频尝试续播，失败给手动按钮不卡死 */
       if (voiceIntroActive && window.__resumeVoiceIntro) window.__resumeVoiceIntro();
       else if (curOv === 'ovLetter' && letterPaper.style.display !== 'none' &&
-               letterAudio.currentTime > 0 && !letterAudio.ended) {
+               typeof letterWanted !== 'undefined' && letterWanted && !letterAudio.ended) {
         var lp2 = letterAudio.play();
         if (lp2 && lp2.catch) lp2.catch(function () {
           var rb = document.getElementById('letterRetry');
