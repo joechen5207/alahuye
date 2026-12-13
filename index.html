@@ -790,6 +790,26 @@
   .voice-cap { position: absolute; left: 0; right: 0; bottom: calc(12% + env(safe-area-inset-bottom));
     text-align: center; font-family: "ZCOOL KuaiLe", "PingFang SC", sans-serif;
     font-size: clamp(18px, 5vw, 24px); letter-spacing: 4px; color: #f7ecd8; text-shadow: 0 2px 8px #000; }
+
+  /* 主片宽屏放大（2026-12-13 内屏浏览器 vs 微信反馈）：浏览器工具栏占高后，
+     旧规则预留 170px 高度把播放器按 16:9 明显缩小。主片模式收紧上下留白，
+     高度只预留内边距+说明行+兜底入口，宽度尽量铺满可用区（左右各留 14px
+     给边框/投影，安全区另算）；片头小视频不套用，避免竖屏两侧空边变宽。 */
+  @media (min-width: 600px) {
+    #player.film-mode {
+      padding: calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right))
+               calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+    }
+    #player.film-mode .player-caption { margin-top: 10px; }
+    #player.film-mode .player-wrap {
+      max-width: min(1280px,
+        calc(100vw - 28px - env(safe-area-inset-left) - env(safe-area-inset-right)),
+        calc((100vh - 104px) * 16 / 9));
+      max-width: min(1280px,
+        calc(100vw - 28px - env(safe-area-inset-left) - env(safe-area-inset-right)),
+        calc((100dvh - 104px) * 16 / 9));
+    }
+  }
 </style>
 </head>
 <body>
@@ -1467,6 +1487,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     introBox.classList.add('off');
     intro.pause();
     filmBox.classList.remove('off');
+    views.player.classList.add('film-mode'); /* 主片宽屏放大，片头不套用 */
     film.muted = false; film.currentTime = 0;
     var p = film.play();
     if (p && p.catch) p.catch(function () { showFilmPlayBtn(); });
@@ -1490,6 +1511,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     introWatch.recoveries = 0;
     if (typeof resetFilmSkip === 'function') resetFilmSkip();
     filmBox.classList.add('off');
+    views.player.classList.remove('film-mode');
     introBox.classList.remove('off');
     film.pause(); film.muted = true; film.currentTime = 0;
     /* 已在开头（预解锁已归零）就别再 seek：iOS 微信里起播前 seek 易让解码器卡首帧 */
