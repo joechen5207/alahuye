@@ -665,7 +665,10 @@
   #introBox.off { display: none !important; }
   #intro { max-height: 78dvh; width: auto; }
   @media (min-width: 700px) {
-    .player-wrap { max-width: min(1120px, 94vw); }
+    /* 主片放大但高度限制不能丢：矮宽视口（折叠内屏/横屏）按 16:9 限宽，
+       否则 1120px 规则排在高度限制之后会把它覆盖，说明/兜底入口被挤出屏 */
+    .player-wrap { max-width: min(1120px, 94vw, calc((100vh - 170px) * 16 / 9)); }
+    .player-wrap { max-width: min(1120px, 94vw, calc((100dvh - 170px) * 16 / 9)); }
     #cover .card { max-height: calc(100dvh - 28px); overflow-y: auto; }
   }
 
@@ -2331,7 +2334,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
      不用 Date.now() 补差，那等于把锁交回可改的设备时钟）。 */
   var clockOffset = 0, clockCalibrated = false;
   var clockSettled = false, clockWaiters = [], clockSettleTimer = null;
-  var clockCalibrating = false, clockLastCalWall = 0, clockRecalRetryTimer = null;
+  var clockCalibrating = false, clockLastCalWall = 0, clockRecalRetryTimer = null, clockCalSuccess = false;
   /* 单调时钟锚定：校准时刻的 epoch 锚在 performance.now() 上推进，
      之后设备时钟被改快/改慢都不影响解锁判定（Date.now()+offset 会被改钟绕过）。
      校时前先锚设备时间，校时成功后换锚服务器时间；超时兜底保留原锚，
@@ -2356,6 +2359,23 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (clockSettled || lockBypassed) { cb(); return; }
     clockWaiters.push(cb);
   }
+  /* 锁定流程期间（锁定页/密码门/consent）校时失败必须持续重试到成功：
+     只失败一次就放弃的话，设备时钟偏慢时零点过了也永不解锁，
+     偏快时又靠设备时间抢跑进门。进内容区后不再为首次校时打转。 */
+  function clockRetryWanted() {
+    if (lockBypassed) return false;
+    if (curView === 'lockGate' || isTimeLocked()) return true;
+    return !clockCalSuccess && (curView === 'gate' || curView === 'consent');
+  }
+  function scheduleClockRetry(allowOnce) {
+    if (clockRecalRetryTimer || lockBypassed) return;
+    clockRecalRetryTimer = setTimeout(function () {
+      clockRecalRetryTimer = null;
+      if (lockBypassed) return;
+      if (document.hidden) { scheduleClockRetry(allowOnce); return; } /* 后台不发请求，回前台有 visibility 校时+本重试 */
+      if (allowOnce || clockRetryWanted()) calibrateClock(true, true);
+    }, 5000);
+  }
   function calibrateClock(force, isRetry) {
     if (lockBypassed) return; /* 后台放行不校时，不许校时把人打回锁定页 */
     if (clockCalibrating) return;
@@ -2373,25 +2393,40 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
        已定版后的强制重校不再动 settled，密码门不被重校堵住。 */
     if (!clockSettled && !clockSettleTimer) clockSettleTimer = setTimeout(settleClock, 4000);
     var t0 = performance.now();
+    var attemptDone = false, abortTimer = null, controller = null;
     function calFail() {
+      if (attemptDone) return; attemptDone = true;
+      if (abortTimer) { clearTimeout(abortTimer); abortTimer = null; }
       clockCalibrating = false;
       settleClock();
-      /* 强制重校失败（亮屏瞬间网络还没回来常见）：5 秒后在前台重试一次，
-         仍失败就等下次回前台；旧锚只会偏慢，不会提前解锁，安全方向。 */
-      if (force && !isRetry && !lockBypassed) {
-        clockRecalRetryTimer = setTimeout(function () {
-          clockRecalRetryTimer = null;
-          if (!document.hidden) calibrateClock(true, true);
-        }, 5000);
-      }
+      /* 锁定流程期间持续重试到成功（每次失败都再排下一次，不设次数上限）；
+         内容区强制重校失败（亮屏瞬间网络还没回来常见）保留原来的一次重试。 */
+      if (clockRetryWanted() || (force && !isRetry)) scheduleClockRetry(force && !isRetry);
     }
-    fetch(location.href, { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+    /* fetch 必须带超时中止：弱网下 HEAD 可能永久挂起，clockCalibrating
+       一直为真会把之后所有校时（含回前台重校）全部挡掉，再无重试机会。
+       8 秒中止后走 calFail 重排；不支持 AbortController 时靠 attemptDone
+       丢弃迟到结果，同样能进入重试。 */
+    var fetchOpts = { method: 'HEAD', cache: 'no-store' };
+    if (window.AbortController) {
+      controller = new AbortController();
+      fetchOpts.signal = controller.signal;
+    }
+    abortTimer = setTimeout(function () {
+      if (controller) { try { controller.abort(); } catch (e) {} }
+      calFail();
+    }, 8000);
+    fetch(location.href, fetchOpts).then(function (r) {
+      if (attemptDone) return; /* 已超时中止的迟到响应：Date 头已过期，不采信 */
       var dateHeader = r.headers.get('Date');
       if (!dateHeader) { calFail(); return; }
       var serverMs = Date.parse(dateHeader);
       if (!isFinite(serverMs)) { calFail(); return; }
+      attemptDone = true;
+      if (abortTimer) { clearTimeout(abortTimer); abortTimer = null; }
       var t1 = performance.now();
       clockCalibrating = false;
+      clockCalSuccess = true;
       /* Date 头只有秒级精度，取往返中点估算。
          偏差再大也采信：设备时钟被改快几十天正是要防的绕锁手法，
          丢弃大偏差等于把锁交给设备时钟。估算结果锚到单调时钟上。 */
@@ -2805,8 +2840,12 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       try {
         intro.muted = true; intro.volume = 0; intro.setAttribute('muted', '');
         var pp = intro.play();
-        if (pp && pp.then) pp.then(function () { intro.pause(); try { intro.currentTime = 0; } catch (e) {} })
-          .catch(function () {});
+        if (pp && pp.then) pp.then(function () {
+            /* 预解锁回调迟到（报幕已结束、小视频已正式有声播放）时绝不 pause/归零，
+               否则会把正在播的小视频掐停；报幕期间/中止回 ready 时仍照常停住防漏声 */
+            if (!voiceIntroActive && !intro.muted) return;
+            intro.pause(); try { intro.currentTime = 0; } catch (e) {}
+          }).catch(function () {});
         else { intro.pause(); }
       } catch (e) {}
       playVoiceIntro();
