@@ -2285,9 +2285,9 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     letterAudio.pause();
     letterAudio.currentTime = 0;
     stopBgm();
-    ov9GalleryBtn.style.display = 'none';
-    ov9HomeBtn.style.display = '';
-    showOv(ov9);
+    hideAllOv();
+    markCoverDone();
+    show('cover');
   });
   document.getElementById('ov9Replay').addEventListener('click', function () {
     hm('c0', 'ov9_replay', 'ov9');
