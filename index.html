@@ -1610,84 +1610,32 @@
     }
   }
 
-  /* ===== 液态玻璃闪现优化（2026-12-14 Joe：所有界面先出背景再出玻璃）=====
-     不是缓存问题：界面从 hidden 切到可见时，15% 透色与文字先上屏，
-     backdrop-filter 的模糊层晚一两帧才栅格出来，于是先透出清晰背景、
-     玻璃随后才“长”出来。对策：显示瞬间先给玻璃一层较实的霜面底色，
-     .3s 内熔化回 15% 透感——模糊迟到的那几帧被霜面盖住，看不见闪现；
-     模糊到位后剩下的只是底色平滑变透。只动 background-color（渐变高光层
-     不动），动画随 :not(.hidden) 匹配而启动、隐藏即撤销，每次打开都生效。 */
-  @keyframes glassMelt {
-    from { background-color: rgba(38,48,70,.62); }
+  /* ===== 液态玻璃常驻预渲染（2026-12-14 Joe：要第一帧就是模糊好的，
+     不要从清晰到模糊、也不要等一下再冒出来）=====
+     根源：hidden 用 visibility:hidden / display:none 时玻璃层根本不栅格，
+     切到可见那一帧 backdrop-filter 还没算完，先透出清晰背景，模糊晚
+     一两帧才长出来；淡入/霜面熔化只是掩盖，没根治。
+     改法：所有视图/弹窗/报幕层常驻渲染——hidden 只降到近零透明度
+     （opacity .01，真栅格、backdrop 持续算好），不 visibility:hidden、
+     不 display:none；切换时 opacity 直接 .01→1、无过渡无淡入，
+     第一帧拿到的就是已经模糊好的玻璃。
+     隐藏层压到 z-index:1（当前视图 z2 / 弹窗 z20 之下），.01 的残影
+     不叠在当前界面上；弹窗/报幕隐藏时底色透明，避免十几层深色遮罩
+     在 .01 下累积成一层暗纱。不可点由 pointer-events:none，
+     不可聚焦/读屏由 JS 同步 inert + aria-hidden（见文末脚本）。
+     代价：隐藏玻璃也要持续算 backdrop，层数多时吃 GPU；真机若卡，
+     先砍弹窗常驻、只留视图。 */
+  .view, .overlay { transition: none; }
+  .view.hidden, .overlay.hidden, #voiceIntro.hidden {
+    opacity: .01; visibility: visible; pointer-events: none; z-index: 1;
   }
-  @keyframes glassMeltCream {
-    from { background-color: rgba(247,236,216,.94); }
-  }
-  .view:not(.hidden) .card,
-  .overlay:not(.hidden) .popup:not(.letter-popup),
-  .view:not(.hidden) .cover-title,
-  .view:not(.hidden) .gal-map,
-  #voiceIntro:not(.hidden) .voice-glass,
-  #player:not(.hidden):not(.film-mode) .player-wrap {
-    animation: glassMelt .3s ease-out;
-  }
-  .overlay:not(.hidden) .popup.letter-popup {
-    animation: glassMeltCream .3s ease-out;
-  }
-  /* 密码错误抖动与熔化同为 animation：抖动时以 shake 为准（熔化此时早已跑完） */
+  .overlay.hidden, #voiceIntro.hidden { background: transparent; }
+  #voiceIntro.hidden { display: block; }
+  /* ENTER 在场时身后视图同样常驻预渲染（.01 残影在入口层下不可见），
+     点 ENTER 后锁卡第一帧即模糊好，不再现算 */
+  body:has(#entryGate:not(.gone)) .view { opacity: .01; }
+  /* 密码错误抖动保留（原与霜面熔化同块，熔化已随常驻预渲染撤掉） */
   .view:not(.hidden) .card.shake { animation: shake .35s ease; }
-  /* ENTER 在场时身后视图 opacity:0，熔化动画别在入口层后先跑完；
-     ENTER 消失（.gone）后选择器才匹配，锁卡带着霜面熔化淡入 */
-  body:has(#entryGate:not(.gone)) .view .card,
-  body:has(#entryGate:not(.gone)) .view .cover-title,
-  body:has(#entryGate:not(.gone)) .view .gal-map {
-    animation: none;
-  }
-  @media (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce) {
-    .view:not(.hidden) .card,
-    .overlay:not(.hidden) .popup,
-    .view:not(.hidden) .cover-title,
-    .view:not(.hidden) .gal-map,
-    #voiceIntro:not(.hidden) .voice-glass,
-    #player:not(.hidden):not(.film-mode) .player-wrap {
-      animation: none;
-    }
-  }
-
-  /* ===== 液态玻璃显现 B 档（2026-12-14 Joe 选定：直接淡入）=====
-     二修的 140ms 隐形期在真机上体感成“等一下再冒出来”（栅格再慢一点
-     就接近一秒），Joe 否掉。B 档去掉隐形期：整层直接 280ms 淡入，
-     玻璃模糊迟到的头几帧被低透明度盖住，体感是顺滑出现而不是等待。
-     15% 透感与模糊半径不动。主片 film-mode 不淡入，视频照常起播；
-     预热层 opacity .01 !important 压过本动画，不受影响。 */
-  @keyframes glassReveal {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-  .view:not(.hidden):not(#player.film-mode),
-  .overlay:not(.hidden),
-  #voiceIntro:not(.hidden) {
-    /* forwards：动画结束停在 opacity 1，不被视图 .35s 过渡的残值拉回一截 */
-    animation: glassReveal .28s ease-out forwards;
-  }
-  /* ENTER 在场时身后视图别先跑完显现动画，ENTER 消失后才开始。
-     选择器必须镜像上面的 glassReveal 规则：它带 :not(#player.film-mode)，
-     特异性（1 ID+3 类）高于 body:has(#entryGate…) .view（1 ID+2 类），
-     只写 .view 时 animation:none 压不住，动画 opacity 填充（.01→1 forwards）
-     反过来盖掉入口层的 opacity:0，锁卡就透到 ENTER 身后叠在一起
-     （2026-12-14 Joe 真机截图）。镜像后特异性更高，守卫才生效。 */
-  body:has(#entryGate:not(.gone)) .view:not(.hidden):not(#player.film-mode) {
-    animation: none;
-  }
-  /* B 档无隐形期，霜面熔化与淡入同时起跑：淡入头几帧低透明度 +
-     霜面底色双盖迟到的模糊帧（原二修的 .14s 顺延已随隐形期去掉） */
-  @media (prefers-reduced-motion: reduce) {
-    .view:not(.hidden):not(#player.film-mode),
-    .overlay:not(.hidden),
-    #voiceIntro:not(.hidden) {
-      animation: none;
-    }
-  }
 </style>
 </head>
 <body>
@@ -3299,6 +3247,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
      也不放弃整轮。只做一轮。 */
   var glassPrewarmDone = false;
   function scheduleGlassPrewarm() {
+    return; /* 常驻预渲染后弹窗玻璃一直在算，逐个预热已无必要 */
     if (glassPrewarmDone) return;
     glassPrewarmDone = true;
     var list = [ov1, ov2, ov3, ov4, ov5, ov6, ov7, ov8, ovLetter, ov9, ovMaopian];
@@ -5050,6 +4999,25 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
 
     /* 便于自测/排查 */
     window.__lockIcs = { build: buildIcs };
+  })();
+
+  /* 常驻预渲染的隐藏层只降透明度、不退出渲染树：同步 inert + aria-hidden，
+     保证隐藏界面的按钮不可聚焦、读屏不读（覆盖所有加/摘 hidden 的路径） */
+  (function(){
+    var layers = document.querySelectorAll('.view, .overlay, #voiceIntro');
+    function sync(el){
+      var hid = el.classList.contains('hidden');
+      if ('inert' in el) el.inert = hid;
+      if (hid) el.setAttribute('aria-hidden','true');
+      else el.removeAttribute('aria-hidden');
+    }
+    layers.forEach(sync);
+    if ('MutationObserver' in window) {
+      var mo = new MutationObserver(function(muts){
+        muts.forEach(function(m){ sync(m.target); });
+      });
+      layers.forEach(function(el){ mo.observe(el, { attributes: true, attributeFilter: ['class'] }); });
+    }
   })();
 
   /* 入口页点击即消失（同一次点击解锁音乐自动播放） */
