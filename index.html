@@ -1279,6 +1279,23 @@
     }
     #player:not(.film-mode) .player-caption { margin-top: 6px; }
   }
+  /* 外屏/矮屏触摸设备片头放大（2026-12-14 Joe 反馈）：折叠外屏高度矮，
+     原 190px 预留把 9:16 视频压得很小；片头阶段下方只有说明行
+     （兜底入口默认隐藏），预留收至 96px、上下留白收紧，视频吃满高度。
+     正常高屏手机（>760px）与桌面规则不变 */
+  @media (max-height: 760px) and (hover: none) and (pointer: coarse) {
+    #player:not(.film-mode) {
+      padding-top: calc(8px + env(safe-area-inset-top));
+      padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    }
+    #player:not(.film-mode) .player-wrap {
+      width: min(96vw, 480px, calc((100vh - 96px) * 9 / 16 + 20px));
+      width: min(96vw, 480px, calc((100dvh - 96px) * 9 / 16 + 20px));
+      max-width: min(96vw, 480px, calc((100vh - 96px) * 9 / 16 + 20px));
+      max-width: min(96vw, 480px, calc((100dvh - 96px) * 9 / 16 + 20px));
+    }
+    #player:not(.film-mode) .player-caption { margin-top: 6px; }
+  }
 
   /* ===== 展览地图页：液态玻璃，公路背景透出 =====
      地图容器同 .card 的 15% 白玻璃（底 .11 更透）；SVG 地形降不透明度，
