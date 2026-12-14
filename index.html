@@ -1560,10 +1560,46 @@
   }
   /* 生日字（Joe 2026-12-14 选 A）：中间红 #cb3c2c 压在蓝灰玻璃上不显眼，
      改白字芯 + 红色多层光晕，保留生日红并与「收下啦」红按钮呼应 */
-  #ov1 .popup h2 {
-    color: #fff;
-    text-shadow: 0 0 6px rgba(226,85,63,.95), 0 0 16px rgba(226,85,63,.75),
-      0 0 32px rgba(203,60,44,.55), 0 2px 10px rgba(140,30,20,.45);
+  /* 生日弹窗拼音打字机（Joe 2026-12-14 定稿 v6 再小声）：
+     去蛋糕 emoji 与站酷大红晕（土），UNTIL 0118 小字+红细线，
+     宋体白字极淡玫瑰红晕，拼音奶黄下划线组字→上屏，按钮打完才升起 */
+  .tw-head {
+    font-family: Georgia, "Times New Roman", serif; font-size: 13px; font-weight: 700;
+    letter-spacing: .42em; text-indent: .42em; color: rgba(255,255,255,.85);
+    text-align: center; margin-bottom: 10px;
+  }
+  .tw-head::after {
+    content: ""; display: block; width: 44px; height: 2px; margin: 10px auto 0;
+    background: #e2553f; border-radius: 1px; box-shadow: 0 0 8px rgba(226,85,63,.8);
+  }
+  #ov1 .tw-text {
+    font-family: "Songti SC", "STSong", "SimSun", serif; font-weight: 700;
+    font-size: clamp(26px, 7.6vw, 34px); line-height: 1.65; letter-spacing: 2px;
+    color: #fff; text-align: center; min-height: 3.3em; margin-bottom: 24px;
+    text-shadow: 0 0 10px rgba(226,85,63,.45), 0 0 26px rgba(203,60,44,.30);
+  }
+  .tw-line { display: block; min-height: 1.65em; }
+  .tw-pinyin {
+    color: #ffe9a8; font-family: Georgia, "Times New Roman", serif;
+    font-size: .62em; letter-spacing: 1px; vertical-align: baseline;
+    border-bottom: 2px solid rgba(255,233,168,.85); padding-bottom: 1px;
+    text-shadow: 0 0 8px rgba(255,179,107,.7);
+  }
+  .tw-char { display: inline-block; animation: twPop .18s ease-out; }
+  @keyframes twPop { from { transform: scale(1.18); } to { transform: scale(1); } }
+  .tw-cursor {
+    display: inline-block; width: 3px; height: .95em; margin-left: 3px;
+    vertical-align: -0.12em; background: #ffe9a8; border-radius: 2px;
+    box-shadow: 0 0 8px rgba(255,233,168,.9);
+  }
+  .tw-cursor.blink { animation: twBlink .9s steps(1) infinite; }
+  @keyframes twBlink { 0%,55% { opacity: 1; } 56%,100% { opacity: 0; } }
+  #ov1 .tw-row { opacity: 0; transform: translateY(14px); pointer-events: none;
+    transition: opacity .45s ease, transform .45s ease; }
+  #ov1 .tw-row.show { opacity: 1; transform: none; pointer-events: auto; }
+  @media (prefers-reduced-motion: reduce) {
+    .tw-char, .tw-cursor.blink { animation: none; }
+    #ov1 .tw-row { transition: none; }
   }
   /* 彩蛋弹窗字（Joe 2026-12-14 选 A3）：红字压粉玻璃发糊，改白字芯+纯红晕，
      不加黑阴影（Joe：黑阴影脏兮兮） */
@@ -2281,9 +2317,9 @@
   <!-- 弹窗 1：生日祝福 -->
   <div id="ov1" class="overlay hidden">
     <div class="popup">
-      <div class="cake">🎂</div>
-      <h2>祝阿拉宝贝沪爷<br>生日快乐！</h2>
-      <div class="row">
+      <div class="tw-head">UNTIL 0118</div>
+      <h2 class="tw-text" aria-label="祝阿拉宝贝沪爷，生日快乐！"><span class="tw-line" id="twLine1"></span><span class="tw-line" id="twLine2"></span></h2>
+      <div class="row tw-row">
         <button id="replay" class="px-btn">再看一遍</button>
         <button id="toOv2" class="px-btn primary">收下啦</button>
       </div>
@@ -3411,11 +3447,13 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
        不许迟到的 ended/超时在别的弹窗上推进或叠音 */
     if (curOv === 'ov4' && ov && ov.id !== 'ov4' && typeof stopEgg2 === 'function') stopEgg2();
     if (curOv === 'ovMaopian' && ov && ov.id !== 'ovMaopian') stopMaopianVideo();
+    if (curOv === 'ov1' && ov && ov.id !== 'ov1' && typeof stopOv1Type === 'function') stopOv1Type();
     settleOv();
     [ov1, ov2, ov3, ov4, ov5, ov6, ov7, ov8, ov9, ovLetter, ovMaopian].forEach(function (o) { o.classList.add('hidden'); });
     ov.classList.remove('hidden');
     ov.classList.remove('glass-prewarm'); /* 若正被预热，真打开时摘掉近零透明度 */
     curOv = ov.id; curOvTime = Date.now();
+    if (ov.id === 'ov1' && typeof startOv1Type === 'function') startOv1Type();
     if (ov.id === 'ov4' && typeof startOv4Fx === 'function') startOv4Fx();
     if (!restoring) hm('c0', 'e20', curOv);
     setStage(ovStage(ov.id), !restoring);
@@ -3427,6 +3465,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     navPushSoon();
   }
   function hideAllOv() {
+    if (curOv === 'ov1' && typeof stopOv1Type === 'function') stopOv1Type();
     if (curOv === 'ov4' && typeof stopEgg2 === 'function') stopEgg2();
     if (curOv === 'ovMaopian') stopMaopianVideo();
     settleOv();
@@ -4237,6 +4276,116 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     hideAllOv();
     show('cover');
   });
+
+  /* 生日弹窗拼音打字机（Joe 2026-12-14）：先拼音逐字母组字、再上屏中文，
+     哒哒声 WebAudio 合成短敲击，峰值增益 .02 ≈ 生日歌音符峰值 .18 的 1/9
+     （v6 预览约为生日歌 1/4，Joe 要求再小一半），垫在生日歌下面不抢；
+     跟随全局静音。离开 ov1 即停定时器，不在下一页继续打/响。 */
+  var twTimer = null, twGen = 0;
+  var TW_SEQ = [
+    [['祝','zhu'],['阿','a'],['拉','la'],['宝','bao'],['贝','bei'],['沪','hu'],['爷','ye']],
+    [['生','sheng'],['日','ri'],['快','kuai'],['乐','le'],['！','']]
+  ];
+  function twClick() {
+    if (musicMuted) return;
+    try {
+      ensureAudio();
+      if (!audioCtx) return;
+      var t = audioCtx.currentTime;
+      var dur = 0.035;
+      var buf = audioCtx.createBuffer(1, Math.ceil(audioCtx.sampleRate * dur), audioCtx.sampleRate);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+      var src = audioCtx.createBufferSource(); src.buffer = buf;
+      var bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass';
+      bp.frequency.value = 1700 + Math.random() * 500; bp.Q.value = 1.1;
+      var g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.02, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(bp); bp.connect(g); g.connect(audioCtx.destination);
+      src.start(t); src.stop(t + dur + 0.01);
+    } catch (e) {}
+  }
+  function stopOv1Type() {
+    twGen++;
+    if (twTimer) { clearTimeout(twTimer); twTimer = null; }
+  }
+  function startOv1Type() {
+    stopOv1Type();
+    var gen = twGen;
+    var lines = [document.getElementById('twLine1'), document.getElementById('twLine2')];
+    var row = ov1.querySelector('.tw-row');
+    if (!lines[0] || !lines[1] || !row) return;
+    row.classList.remove('show');
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      lines[0].textContent = '祝阿拉宝贝沪爷';
+      lines[1].textContent = '生日快乐！';
+      row.classList.add('show');
+      return;
+    }
+    lines[0].innerHTML = ''; lines[1].innerHTML = '';
+    var cursor = document.createElement('span');
+    cursor.className = 'tw-cursor blink';
+    lines[0].appendChild(cursor);
+    var li = 0, ci = 0, pi = 0; /* 行 / 字 / 拼音字母 */
+    function later(fn, ms) {
+      twTimer = setTimeout(function () { if (gen === twGen) fn(); }, ms);
+    }
+    function finish() {
+      cursor.className = 'tw-cursor blink';
+      later(function () {
+        if (cursor.parentNode) cursor.parentNode.removeChild(cursor);
+        row.classList.add('show');
+      }, 420);
+    }
+    function step() {
+      if (li >= TW_SEQ.length) { finish(); return; }
+      var line = TW_SEQ[li];
+      if (ci >= line.length) {
+        li++; ci = 0; pi = 0;
+        if (li < TW_SEQ.length) {
+          lines[li].appendChild(cursor);
+          cursor.className = 'tw-cursor blink';
+          later(step, 380); /* 换行停顿 */
+        } else finish();
+        return;
+      }
+      var ch = line[ci][0], py = line[ci][1];
+      if (!py) { /* 标点直接上屏 */
+        var punct = document.createElement('span');
+        punct.className = 'tw-char'; punct.textContent = ch;
+        lines[li].insertBefore(punct, cursor);
+        twClick();
+        ci++; pi = 0;
+        later(step, 160);
+        return;
+      }
+      if (pi === 0) {
+        var comp = document.createElement('span');
+        comp.className = 'tw-pinyin'; comp.id = 'twComp';
+        lines[li].insertBefore(comp, cursor);
+      }
+      pi++;
+      var compEl = document.getElementById('twComp');
+      if (compEl) compEl.textContent = py.slice(0, pi);
+      cursor.className = 'tw-cursor';
+      twClick();
+      if (pi < py.length) { later(step, 100); return; }
+      /* 拼音打满：停顿后上屏中文 */
+      later(function () {
+        var c = document.getElementById('twComp');
+        var span = document.createElement('span');
+        span.className = 'tw-char'; span.textContent = ch;
+        if (c) { c.parentNode.replaceChild(span, c); }
+        else lines[li].insertBefore(span, cursor);
+        twClick();
+        ci++; pi = 0;
+        later(step, 90);
+      }, 90);
+    }
+    later(step, 560); /* 光标先闪两下再开打 */
+  }
 
   // 生日歌（WebAudio 合成旋律，公有领域民谣）
   var bdayMaster = null;
