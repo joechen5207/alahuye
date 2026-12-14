@@ -1654,25 +1654,21 @@
     }
   }
 
-  /* ===== 液态玻璃闪现二修（2026-12-14 Joe 真机：霜面熔化后仍先出底再出框）=====
-     一修只盖底色，边框/高光/光晕仍晚于底色上屏，眼睛照样抓得到先后。
-     二修改整层延迟显现：界面切到可见后先以 opacity .01 真渲染约 140ms
-     （近零透明度仍走完整栅格，backdrop 模糊/边框/光晕在这段时间里算完，
-     与预热同原理；不用 visibility:hidden/opacity:0，那样浏览器可能跳过
-     栅格、显现时照样现算），再 160ms 淡入——用户只看到完整玻璃一起出现。
-     总时长 .3s 与原视图 .35s 淡入同量级，不额外拖慢；.01 期间不可点，
-     免得点到还没看清的按钮。主片 film-mode 不延迟，视频照常起播；
+  /* ===== 液态玻璃显现 B 档（2026-12-14 Joe 选定：直接淡入）=====
+     二修的 140ms 隐形期在真机上体感成“等一下再冒出来”（栅格再慢一点
+     就接近一秒），Joe 否掉。B 档去掉隐形期：整层直接 280ms 淡入，
+     玻璃模糊迟到的头几帧被低透明度盖住，体感是顺滑出现而不是等待。
+     15% 透感与模糊半径不动。主片 film-mode 不淡入，视频照常起播；
      预热层 opacity .01 !important 压过本动画，不受影响。 */
   @keyframes glassReveal {
-    0% { opacity: .01; pointer-events: none; }
-    47% { opacity: .01; pointer-events: none; }
-    100% { opacity: 1; }
+    from { opacity: 0; }
+    to { opacity: 1; }
   }
   .view:not(.hidden):not(#player.film-mode),
   .overlay:not(.hidden),
   #voiceIntro:not(.hidden) {
     /* forwards：动画结束停在 opacity 1，不被视图 .35s 过渡的残值拉回一截 */
-    animation: glassReveal .3s ease-out forwards;
+    animation: glassReveal .28s ease-out forwards;
   }
   /* ENTER 在场时身后视图别先跑完显现动画，ENTER 消失后才开始。
      选择器必须镜像上面的 glassReveal 规则：它带 :not(#player.film-mode)，
@@ -1683,17 +1679,8 @@
   body:has(#entryGate:not(.gone)) .view:not(.hidden):not(#player.film-mode) {
     animation: none;
   }
-  /* 霜面熔化顺延到淡入开始时再跑：隐形期底色没人看，
-     淡入的 160ms 里霜面盖住可能仍迟到的模糊帧，双保险不打架 */
-  .view:not(.hidden) .card,
-  .overlay:not(.hidden) .popup:not(.letter-popup),
-  .view:not(.hidden) .cover-title,
-  .view:not(.hidden) .gal-map,
-  #voiceIntro:not(.hidden) .voice-glass,
-  #player:not(.hidden):not(.film-mode) .player-wrap,
-  .overlay:not(.hidden) .popup.letter-popup {
-    animation-delay: .14s;
-  }
+  /* B 档无隐形期，霜面熔化与淡入同时起跑：淡入头几帧低透明度 +
+     霜面底色双盖迟到的模糊帧（原二修的 .14s 顺延已随隐形期去掉） */
   @media (prefers-reduced-motion: reduce) {
     .view:not(.hidden):not(#player.film-mode),
     .overlay:not(.hidden),
