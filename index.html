@@ -1547,9 +1547,8 @@
   }
   /* 生日字（Joe 2026-12-14 选 A）：中间红 #cb3c2c 压在蓝灰玻璃上不显眼，
      改白字芯 + 红色多层光晕，保留生日红并与「收下啦」红按钮呼应 */
-  /* 生日弹窗拼音打字机（Joe 2026-12-14 定稿 v6 再小声）：
-     去蛋糕 emoji 与站酷大红晕（土），UNTIL 0118 小字+红细线，
-     宋体白字极淡玫瑰红晕，拼音奶黄下划线组字→上屏，按钮打完才升起 */
+  /* 生日字幕（Joe 2026-12-14：一个字一个字蹦出来太土）：
+     去拼音打字机/光标/哒哒声，整行宋体居中淡入，按钮随后升起 */
   .tw-head {
     font-family: Georgia, "Times New Roman", serif; font-size: 13px; font-weight: 700;
     letter-spacing: .42em; text-indent: .42em; color: rgba(255,255,255,.85);
@@ -1560,37 +1559,28 @@
     background: #e2553f; border-radius: 1px; box-shadow: 0 0 8px rgba(226,85,63,.8);
   }
   #ov1 .tw-text {
-    font-family: "Songti SC", "STSong", "SimSun", serif; font-weight: 700;
-    font-size: clamp(26px, 7.6vw, 34px); line-height: 1.65; letter-spacing: 2px;
-    color: #fff; text-align: center; min-height: 3.3em; margin-bottom: 24px;
+    font-family: "Songti SC", "STSong", "Noto Serif CJK SC", "SimSun", serif; font-weight: 700;
+    font-size: clamp(26px, 7.6vw, 34px); line-height: 1.65; letter-spacing: .06em;
+    color: #fff; text-align: center; margin: 0 auto 24px;
     text-shadow: 0 0 10px rgba(226,85,63,.45), 0 0 26px rgba(203,60,44,.30);
   }
-  .tw-line { display: block; min-height: 1.65em; }
-  .tw-pinyin {
-    color: #ffe9a8; font-family: Georgia, "Times New Roman", serif;
-    font-size: .62em; letter-spacing: 1px; vertical-align: baseline;
-    border-bottom: 2px solid rgba(255,233,168,.85); padding-bottom: 1px;
-    text-shadow: 0 0 8px rgba(255,179,107,.7);
+  .tw-line { display: block; text-align: center; opacity: 0; }
+  #ov1.play .tw-line { animation: twLineIn .9s ease both; }
+  #ov1.play .tw-line:nth-child(2) { animation-delay: .5s; }
+  @keyframes twLineIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
   }
-  .tw-char { display: inline-block; animation: twPop .18s ease-out; }
-  @keyframes twPop { from { transform: scale(1.18); } to { transform: scale(1); } }
-  .tw-cursor {
-    display: inline-block; width: 3px; height: .95em; margin-left: 3px;
-    vertical-align: -0.12em; background: #ffe9a8; border-radius: 2px;
-    box-shadow: 0 0 8px rgba(255,233,168,.9);
-  }
-  .tw-cursor.blink { animation: twBlink .9s steps(1) infinite; }
-  @keyframes twBlink { 0%,55% { opacity: 1; } 56%,100% { opacity: 0; } }
   #ov1 .tw-row { opacity: 0; transform: translateY(14px); pointer-events: none;
     transition: opacity .45s ease, transform .45s ease; }
   #ov1 .tw-row.show { opacity: 1; transform: none; pointer-events: auto; }
   @media (prefers-reduced-motion: reduce) {
-    .tw-char, .tw-cursor.blink { animation: none; }
+    #ov1 .tw-line { opacity: 1; animation: none; }
     #ov1 .tw-row { transition: none; }
   }
   /* 生日弹窗 A 电影字幕卡（Joe 2026-12-14 选定）：土的根源是玻璃卡+
      大字居中的弹窗模板，拿掉卡——上下黑边 letterbox、字幕落下三分之一，
-     刚看完短片直接接字幕；拼音打字机与哒哒声原样保留，只换呈现。
+     刚看完短片直接接字幕；整行淡入，只换呈现。
      黑边只挂 :not(.hidden)，隐藏常驻层不漏黑条；弹窗去玻璃去呼吸辉光，
      底部渐变暗罩托字幕可读；按钮保留液态玻璃胶囊，只是去大卡。 */
   #ov1 { padding: 0; background: transparent; }
@@ -1625,6 +1615,19 @@
   }
   /* 按钮保留液态玻璃胶囊（Joe 2026-12-14：只是去大卡），走全站
      .popup .px-btn 规则：次选奶油玻璃深字、主按钮红玻璃白字，不另覆写 */
+  /* 弹窗期主片控件退场：片尾弹窗压在进度条上（Joe 横屏截图），
+     弹窗盖着本就点不到进度，留着只会和按钮打架；关弹窗恢复 */
+  .film-controls { transition: opacity .25s ease; }
+  body.ov-open .film-controls { opacity: 0; pointer-events: none; }
+  /* 横屏矮高（折叠内屏）：黑边收窄、字幕按 vh 缩、按钮整体抬高，
+     不压主片进度条区域 */
+  @media (orientation: landscape) and (max-height: 700px) {
+    #ov1:not(.hidden)::before, #ov1:not(.hidden)::after { height: clamp(44px, 8vh, 64px); }
+    #ov1 .tw-head { top: calc(clamp(44px, 8vh, 64px) / 2); }
+    #ov1 .popup { padding-bottom: calc(clamp(44px, 8vh, 64px) + 58px); }
+    #ov1 .tw-text { font-size: clamp(24px, 6.2vh, 34px); line-height: 1.5; margin-bottom: 12px; }
+    #ov1 .tw-text::after { margin-top: 10px; }
+  }
   /* 彩蛋弹窗字（Joe 2026-12-14 选 A3）：红字压粉玻璃发糊，改白字芯+纯红晕，
      不加黑阴影（Joe：黑阴影脏兮兮） */
   #ov4 .popup h2 {
@@ -1804,6 +1807,27 @@
     #voiceIntro:not(.hidden) .voice-glass,
     .view:not(.hidden) #player:not(.film-mode) .player-wrap,
     .view:not(.hidden) .gal-map { animation: none; }
+  }
+  /* 贺信滑动跟手（Joe 2026-12-14：信滑动卡顿）：
+     根源三叠——滚动元素自身 backdrop blur18、呼吸 box-shadow 逐帧重绘、
+     身后公路视频逐帧逼 backdrop 重算。信纸是全站唯一长滚动玻璃，
+     呼吸动画对它停掉（静态中档辉光，观感不变），背景视频开信时暂停
+     （见 showOv），滚动层独立合成+惯性滚动，手指滑到哪信跟到哪。 */
+  .letter-popup {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    transform: translateZ(0);
+  }
+  #ovLetter:not(.hidden) .popup.letter-popup {
+    animation: none;
+    box-shadow:
+      0 24px 60px rgba(0,0,0,.35),
+      0 0 0 1px rgba(255,255,255,.42),
+      0 0 12px rgba(255,255,255,.50),
+      0 0 28px rgba(255,255,255,.28),
+      inset 0 0 30px rgba(255,255,255,.26),
+      inset 0 1px 0 rgba(255,255,255,.72);
   }
 
   /* ===== 两彩蛋 bonus 化（2026-12-14 Joe 定稿预览 v6/v2）=====
@@ -2459,7 +2483,7 @@
   <div id="ov1" class="overlay hidden">
     <div class="popup">
       <div class="tw-head">UNTIL 0118</div>
-      <h2 class="tw-text" aria-label="祝阿拉宝贝沪爷，生日快乐！"><span class="tw-line" id="twLine1"></span><span class="tw-line" id="twLine2"></span></h2>
+      <h2 class="tw-text"><span class="tw-line">祝阿拉宝贝沪爷</span><span class="tw-line">生日快乐！</span></h2>
       <div class="row tw-row">
         <button id="replay" class="px-btn">再看一遍</button>
         <button id="toOv2" class="px-btn primary">收下啦</button>
@@ -3505,6 +3529,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     return false;
   }
   function playLockBgVideo() {
+    if (typeof curOv !== 'undefined' && curOv === 'ovLetter') return; /* 读信期不重启，保滑动跟手 */
     if (!lockBgVideo || lockBgStaticOnly()) return;
     if (!lockBgVideo.getAttribute('src')) return; /* 还没轮到预缓存，poster 垫底 */
     var p = lockBgVideo.play();
@@ -3515,7 +3540,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   }
   /* 微信等环境自动播放被拦时，背景页任意点按（含 ENTER 那一下冒泡）重试起播 */
   document.addEventListener('pointerdown', function () {
-    if (typeof curView !== 'undefined' && bgVideoView(curView)) playLockBgVideo();
+    if (typeof curView !== 'undefined' && curOv !== 'ovLetter' && bgVideoView(curView)) playLockBgVideo();
   });
   function loadLockBgVideo(done) {
     if (!lockBgVideo || lockBgStaticOnly()) { done(); return; }
@@ -3588,13 +3613,16 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
        不许迟到的 ended/超时在别的弹窗上推进或叠音 */
     if (curOv === 'ov4' && ov && ov.id !== 'ov4' && typeof stopEgg2 === 'function') stopEgg2();
     if (curOv === 'ovMaopian' && ov && ov.id !== 'ovMaopian') stopMaopianVideo();
-    if (curOv === 'ov1' && ov && ov.id !== 'ov1' && typeof stopOv1Type === 'function') stopOv1Type();
+    if (curOv === 'ov1' && ov && ov.id !== 'ov1' && typeof stopOv1Fade === 'function') stopOv1Fade();
     settleOv();
     [ov1, ov2, ov3, ov4, ov5, ov6, ov7, ov8, ov9, ovLetter, ovMaopian].forEach(function (o) { o.classList.add('hidden'); });
     ov.classList.remove('hidden');
     ov.classList.remove('glass-prewarm'); /* 若正被预热，真打开时摘掉近零透明度 */
     curOv = ov.id; curOvTime = Date.now();
-    if (ov.id === 'ov1' && typeof startOv1Type === 'function') startOv1Type();
+    /* 开信暂停公路背景视频：信纸滚动时 backdrop 不再被视频逐帧逼重算，滑动跟手 */
+    if (ov.id === 'ovLetter') pauseLockBgVideo();
+    else if (bgVideoView(curView)) playLockBgVideo();
+    if (ov.id === 'ov1' && typeof startOv1Fade === 'function') startOv1Fade();
     if (ov.id === 'ov4' && typeof startOv4Fx === 'function') startOv4Fx();
     if (!restoring) hm('c0', 'e20', curOv);
     setStage(ovStage(ov.id), !restoring);
@@ -3606,12 +3634,13 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     navPushSoon();
   }
   function hideAllOv() {
-    if (curOv === 'ov1' && typeof stopOv1Type === 'function') stopOv1Type();
+    if (curOv === 'ov1' && typeof stopOv1Fade === 'function') stopOv1Fade();
     if (curOv === 'ov4' && typeof stopEgg2 === 'function') stopEgg2();
     if (curOv === 'ovMaopian') stopMaopianVideo();
     settleOv();
     [ov1, ov2, ov3, ov4, ov5, ov6, ov7, ov8, ov9, ovLetter, ovMaopian].forEach(function (o) { o.classList.add('hidden'); });
     curOv = null;
+    if (bgVideoView(curView)) playLockBgVideo(); /* 关信恢复背景视频 */
     resumeViewStage();
     setMusic(musicForView(curView));
     updateMuteVisibility();
@@ -4444,114 +4473,25 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     show('cover');
   });
 
-  /* 生日弹窗拼音打字机（Joe 2026-12-14）：先拼音逐字母组字、再上屏中文，
-     哒哒声 WebAudio 合成短敲击，峰值增益 .02 ≈ 生日歌音符峰值 .18 的 1/9
-     （v6 预览约为生日歌 1/4，Joe 要求再小一半），垫在生日歌下面不抢；
-     跟随全局静音。离开 ov1 即停定时器，不在下一页继续打/响。 */
-  var twTimer = null, twGen = 0;
-  var TW_SEQ = [
-    [['祝','zhu'],['阿','a'],['拉','la'],['宝','bao'],['贝','bei'],['沪','hu'],['爷','ye']],
-    [['生','sheng'],['日','ri'],['快','kuai'],['乐','le'],['！','']]
-  ];
-  function twClick() {
-    if (musicMuted) return;
-    try {
-      ensureAudio();
-      if (!audioCtx) return;
-      var t = audioCtx.currentTime;
-      var dur = 0.035;
-      var buf = audioCtx.createBuffer(1, Math.ceil(audioCtx.sampleRate * dur), audioCtx.sampleRate);
-      var d = buf.getChannelData(0);
-      for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
-      var src = audioCtx.createBufferSource(); src.buffer = buf;
-      var bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass';
-      bp.frequency.value = 1700 + Math.random() * 500; bp.Q.value = 1.1;
-      var g = audioCtx.createGain();
-      g.gain.setValueAtTime(0.02, t);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      src.connect(bp); bp.connect(g); g.connect(audioCtx.destination);
-      src.start(t); src.stop(t + dur + 0.01);
-    } catch (e) {}
-  }
-  function stopOv1Type() {
-    twGen++;
+  /* 生日字幕整行淡入（Joe 2026-12-14：逐字蹦太土，去打字机）：
+     两行宋体居中先后淡入，按钮随后升起；离开 ov1 清定时器并复位，
+     重进重新淡入。reduced-motion 直接全显。 */
+  var twTimer = null;
+  function stopOv1Fade() {
     if (twTimer) { clearTimeout(twTimer); twTimer = null; }
-  }
-  function startOv1Type() {
-    stopOv1Type();
-    var gen = twGen;
-    var lines = [document.getElementById('twLine1'), document.getElementById('twLine2')];
+    ov1.classList.remove('play');
     var row = ov1.querySelector('.tw-row');
-    if (!lines[0] || !lines[1] || !row) return;
-    row.classList.remove('show');
+    if (row) row.classList.remove('show');
+  }
+  function startOv1Fade() {
+    stopOv1Fade();
+    var row = ov1.querySelector('.tw-row');
+    if (!row) return;
     var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) {
-      lines[0].textContent = '祝阿拉宝贝沪爷';
-      lines[1].textContent = '生日快乐！';
-      row.classList.add('show');
-      return;
-    }
-    lines[0].innerHTML = ''; lines[1].innerHTML = '';
-    var cursor = document.createElement('span');
-    cursor.className = 'tw-cursor blink';
-    lines[0].appendChild(cursor);
-    var li = 0, ci = 0, pi = 0; /* 行 / 字 / 拼音字母 */
-    function later(fn, ms) {
-      twTimer = setTimeout(function () { if (gen === twGen) fn(); }, ms);
-    }
-    function finish() {
-      cursor.className = 'tw-cursor blink';
-      later(function () {
-        if (cursor.parentNode) cursor.parentNode.removeChild(cursor);
-        row.classList.add('show');
-      }, 420);
-    }
-    function step() {
-      if (li >= TW_SEQ.length) { finish(); return; }
-      var line = TW_SEQ[li];
-      if (ci >= line.length) {
-        li++; ci = 0; pi = 0;
-        if (li < TW_SEQ.length) {
-          lines[li].appendChild(cursor);
-          cursor.className = 'tw-cursor blink';
-          later(step, 380); /* 换行停顿 */
-        } else finish();
-        return;
-      }
-      var ch = line[ci][0], py = line[ci][1];
-      if (!py) { /* 标点直接上屏 */
-        var punct = document.createElement('span');
-        punct.className = 'tw-char'; punct.textContent = ch;
-        lines[li].insertBefore(punct, cursor);
-        twClick();
-        ci++; pi = 0;
-        later(step, 160);
-        return;
-      }
-      if (pi === 0) {
-        var comp = document.createElement('span');
-        comp.className = 'tw-pinyin'; comp.id = 'twComp';
-        lines[li].insertBefore(comp, cursor);
-      }
-      pi++;
-      var compEl = document.getElementById('twComp');
-      if (compEl) compEl.textContent = py.slice(0, pi);
-      cursor.className = 'tw-cursor';
-      twClick();
-      if (pi < py.length) { later(step, 100); return; }
-      /* 拼音打满：停顿后上屏中文 */
-      later(function () {
-        var c = document.getElementById('twComp');
-        var span = document.createElement('span');
-        span.className = 'tw-char'; span.textContent = ch;
-        if (c) { c.parentNode.replaceChild(span, c); }
-        else lines[li].insertBefore(span, cursor);
-        twClick();
-        ci++; pi = 0;
-        later(step, 90);
-      }, 90);
-    }
-    later(step, 560); /* 光标先闪两下再开打 */
+    if (reduced) { ov1.classList.add('play'); row.classList.add('show'); return; }
+    void ov1.offsetWidth; /* 重启动画：先摘 play 强制回流再挂 */
+    ov1.classList.add('play');
+    twTimer = setTimeout(function () { row.classList.add('show'); }, 1500);
   }
 
   // 生日歌（WebAudio 合成旋律，公有领域民谣）
@@ -5409,7 +5349,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       curViewTime = Date.now();
       if (curOv) curOvTime = Date.now();
     } else {
-      if (bgVideoView(curView)) playLockBgVideo();
+      if (curOv !== 'ovLetter' && bgVideoView(curView)) playLockBgVideo();
       /* 回前台：蛋糕完成页的生日歌循环恢复（ov1 的单次生日歌不重播） */
       if (coverDone && curView === 'cover' && !curOv && ovMaopian.classList.contains('hidden')) startBdayLoop();
       /* 报幕续播；清唱/小视频尝试续播，失败给手动按钮不卡死 */
