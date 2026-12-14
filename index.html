@@ -1587,6 +1587,43 @@
     .tw-char, .tw-cursor.blink { animation: none; }
     #ov1 .tw-row { transition: none; }
   }
+  /* 生日弹窗 A 电影字幕卡（Joe 2026-12-14 选定）：土的根源是玻璃卡+
+     大字居中的弹窗模板，拿掉卡——上下黑边 letterbox、字幕落下三分之一，
+     刚看完短片直接接字幕；拼音打字机与哒哒声原样保留，只换呈现。
+     黑边只挂 :not(.hidden)，隐藏常驻层不漏黑条；弹窗去玻璃去呼吸辉光，
+     底部渐变暗罩托字幕可读；按钮保留液态玻璃胶囊，只是去大卡。 */
+  #ov1 { padding: 0; background: transparent; }
+  #ov1:not(.hidden)::before, #ov1:not(.hidden)::after {
+    content: ""; position: absolute; left: 0; right: 0; z-index: 1;
+    height: clamp(64px, 11vh, 110px); background: #000; pointer-events: none;
+  }
+  #ov1:not(.hidden)::before { top: 0; }
+  #ov1:not(.hidden)::after { bottom: 0; }
+  #ov1 .popup {
+    width: 100%; max-width: none; height: 100%;
+    display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+    padding: 0 24px calc(clamp(64px, 11vh, 110px) + 26px);
+    background: linear-gradient(180deg, transparent 42%, rgba(0,0,0,.38) 68%, rgba(0,0,0,.62));
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    border: none; border-radius: 0; box-shadow: none; text-shadow: none;
+    animation: none;
+  }
+  #ov1 .popup::before { display: none; }
+  #ov1 .tw-head {
+    position: absolute; top: calc(clamp(64px, 11vh, 110px) / 2); left: 0; right: 0; z-index: 2;
+    transform: translateY(-50%); margin: 0; color: rgba(255,255,255,.78);
+  }
+  #ov1 .tw-head::after { display: none; }
+  #ov1 .tw-text {
+    font-size: clamp(28px, 8vw, 38px); margin-bottom: 18px;
+    text-shadow: 0 2px 14px rgba(0,0,0,.85), 0 0 22px rgba(226,85,63,.35);
+  }
+  #ov1 .tw-text::after {
+    content: ""; display: block; width: 44px; height: 2px; margin: 16px auto 0;
+    background: #e2553f; border-radius: 1px; box-shadow: 0 0 8px rgba(226,85,63,.8);
+  }
+  /* 按钮保留液态玻璃胶囊（Joe 2026-12-14：只是去大卡），走全站
+     .popup .px-btn 规则：次选奶油玻璃深字、主按钮红玻璃白字，不另覆写 */
   /* 彩蛋弹窗字（Joe 2026-12-14 选 A3）：红字压粉玻璃发糊，改白字芯+纯红晕，
      不加黑阴影（Joe：黑阴影脏兮兮） */
   #ov4 .popup h2 {
