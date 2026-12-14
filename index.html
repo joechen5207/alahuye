@@ -683,8 +683,9 @@
      不用 visibility，免得过渡时序在微信内核里卡住不露出） */
   body:has(#entryGate:not(.gone)) .view { opacity: 0; }
   body:has(#entryGate:not(.gone)) #globalMute { visibility: hidden; }
-  /* ENTER：红玻璃胶囊（同卡片主按钮红玻璃，加大一档压阵） */
+  /* ENTER：红玻璃胶囊（同卡片主按钮红玻璃，加大一档压阵）+ 游戏感：像素字多层光晕呼吸、按钮扫光 */
   #entryGate .entry-btn {
+    position: relative; overflow: hidden; isolation: isolate;
     font-family: "Press Start 2P", monospace; font-size: 26px; letter-spacing: .15em; padding: 24px 52px;
     color: #fff;
     background:
@@ -700,7 +701,6 @@
       inset 0 1px 0 rgba(255,255,255,.85),
       inset 0 -1px 0 rgba(255,255,255,.25),
       inset 0 0 24px rgba(255,255,255,.18);
-    text-shadow: 0 1px 3px rgba(0,0,0,.55), 0 4px 18px rgba(0,0,0,.35);
     /* 原地呼吸发光：轻微缩放+光晕脉冲，不上下蹦（Joe/Dot 2026-12-14） */
     animation: entryBreathe 2.8s ease-in-out infinite;
     will-change: transform;
@@ -715,11 +715,40 @@
         inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(255,255,255,.3),
         inset 0 0 32px rgba(255,255,255,.28); }
   }
-  /* 像素字随呼吸轻微明暗，不硬闪 */
-  #entryGate .entry-label { display: inline-block; animation: entryLabelBreathe 2.8s ease-in-out infinite; }
-  @keyframes entryLabelBreathe {
-    0%, 100% { opacity: .94; }
-    50% { opacity: 1; }
+  /* 按钮扫光：斜向高光带每轮呼吸后半段扫过胶囊，前半段停在左侧不抢字 */
+  #entryGate .entry-btn::after {
+    content: ""; position: absolute; top: -25%; bottom: -25%; left: 0; width: 38%;
+    z-index: 1; pointer-events: none;
+    background: linear-gradient(105deg, rgba(255,255,255,0),
+      rgba(255,255,255,.10) 28%, rgba(255,255,255,.55) 50%,
+      rgba(255,238,196,.28) 64%, rgba(255,255,255,0));
+    transform: translateX(-230%) skewX(-18deg);
+    animation: entrySweep 2.8s ease-in-out infinite;
+  }
+  @keyframes entrySweep {
+    0%, 45% { transform: translateX(-230%) skewX(-18deg); }
+    78%, 100% { transform: translateX(360%) skewX(-18deg); }
+  }
+  /* 像素字多层光晕：白芯→暖黄→橙红外晕+右下硬像素影，霓虹招牌式呼吸（同 2.8s 与按钮/扫光同步） */
+  #entryGate .entry-label {
+    position: relative; z-index: 2; display: inline-block; color: #fff;
+    text-shadow:
+      0 0 2px #fff, 0 0 7px rgba(255,255,255,.95),
+      0 0 14px rgba(255,217,160,.9), 0 0 26px rgba(255,154,60,.75),
+      0 0 44px rgba(255,80,40,.55), 3px 3px 0 rgba(122,24,12,.55);
+    animation: entryLabelGlow 2.8s ease-in-out infinite;
+  }
+  @keyframes entryLabelGlow {
+    0%, 100% { opacity: .96;
+      text-shadow:
+        0 0 2px #fff, 0 0 6px rgba(255,255,255,.85),
+        0 0 12px rgba(255,217,160,.75), 0 0 22px rgba(255,154,60,.6),
+        0 0 36px rgba(255,80,40,.42), 3px 3px 0 rgba(122,24,12,.55); }
+    50% { opacity: 1;
+      text-shadow:
+        0 0 3px #fff, 0 0 10px #fff,
+        0 0 20px rgba(255,226,170,1), 0 0 36px rgba(255,160,64,.95),
+        0 0 60px rgba(255,84,40,.8), 3px 3px 0 rgba(122,24,12,.55); }
   }
   @media (hover: hover) and (pointer: fine) {
     #entryGate .entry-btn:not(:disabled):hover {
@@ -733,6 +762,8 @@
       filter: brightness(1.12);
     }
   }
+  #entryGate .entry-btn:not(:disabled):active .entry-label,
+  #entryGate .entry-btn:not(:disabled):active::after { animation-play-state: paused; }
   #entryGate .entry-btn:not(:disabled):active {
     animation-play-state: paused; /* 按下时停呼吸，让压扁反馈露出来 */
     transform: translateY(1px) scale(.95);
@@ -750,7 +781,9 @@
     #entryGate .entry-btn { background: rgba(226,85,63,.94); }
   }
   @media (prefers-reduced-motion: reduce) {
-    #entryGate .entry-btn, #entryGate .entry-label { animation: none; }
+    #entryGate .entry-btn, #entryGate .entry-label,
+    #entryGate .entry-btn::after { animation: none; }
+    #entryGate .entry-btn::after { display: none; }
     #entryGate .entry-btn:not(:disabled):hover,
     #entryGate .entry-btn:not(:disabled):active { transform: none; }
   }
