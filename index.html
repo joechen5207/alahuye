@@ -700,6 +700,30 @@
       inset 0 -1px 0 rgba(255,255,255,.25),
       inset 0 0 24px rgba(255,255,255,.18);
     text-shadow: 0 1px 3px rgba(0,0,0,.55), 0 4px 18px rgba(0,0,0,.35);
+    /* 游戏式跳动：呼吸缩放+上下弹跳，光晕同周期脉冲（像 PRESS START） */
+    animation: entryBounce 1.6s ease-in-out infinite;
+    will-change: transform;
+  }
+  @keyframes entryBounce {
+    0%, 100% { transform: translateY(0) scale(1, 1);
+      box-shadow: 0 24px 60px rgba(0,0,0,.35), 0 0 28px rgba(226,85,63,.38),
+        inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(255,255,255,.25),
+        inset 0 0 24px rgba(255,255,255,.18); }
+    35% { transform: translateY(-8px) scale(1.035, 1.05);
+      box-shadow: 0 32px 68px rgba(0,0,0,.38), 0 0 54px rgba(226,85,63,.78),
+        inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(255,255,255,.3),
+        inset 0 0 30px rgba(255,255,255,.26); }
+    55% { transform: translateY(0) scale(1.06, .94); }
+    75% { transform: translateY(-3px) scale(1.015, 1.02); }
+  }
+  /* 像素字闪烁：steps 硬切的街机感，只短暂掉一格亮度，不频闪 */
+  #entryGate .entry-label { display: inline-block; animation: entryFlicker 2.4s steps(1, end) infinite; }
+  @keyframes entryFlicker {
+    0%, 86% { opacity: 1; }
+    88% { opacity: .68; }
+    90% { opacity: 1; }
+    93% { opacity: .82; }
+    95%, 100% { opacity: 1; }
   }
   @media (hover: hover) and (pointer: fine) {
     #entryGate .entry-btn:not(:disabled):hover {
@@ -714,6 +738,7 @@
     }
   }
   #entryGate .entry-btn:not(:disabled):active {
+    animation-play-state: paused; /* 按下时停跳动，让压扁反馈露出来 */
     transform: translateY(1px) scale(.95);
     filter: brightness(1.18);
     box-shadow:
@@ -729,6 +754,7 @@
     #entryGate .entry-btn { background: rgba(226,85,63,.94); }
   }
   @media (prefers-reduced-motion: reduce) {
+    #entryGate .entry-btn, #entryGate .entry-label { animation: none; }
     #entryGate .entry-btn:not(:disabled):hover,
     #entryGate .entry-btn:not(:disabled):active { transform: none; }
   }
@@ -1447,7 +1473,7 @@
 })();
 </script>
 <button id="globalMute" aria-label="音乐开关" title="音乐">♪</button>
-  <div id="entryGate"><button class="px-btn primary entry-btn" type="button">ENTER</button></div>
+  <div id="entryGate"><button class="px-btn primary entry-btn" type="button"><span class="entry-label">ENTER</span></button></div>
 
   <!-- 全站公路雪山背景（body 层固定，卡片页/相册页/报幕页/片头播放、主片暂停） -->
   <video id="lockBgVideo" class="lock-bg-video" data-src="assets/bg_road.mp4?v=2" poster="assets/bg_road_poster.jpg?v=2" muted autoplay loop playsinline webkit-playsinline x5-playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
