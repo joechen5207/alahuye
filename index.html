@@ -1609,6 +1609,50 @@
       backdrop-filter: blur(11px) saturate(1.4) brightness(1.04);
     }
   }
+
+  /* ===== 液态玻璃闪现优化（2026-12-14 Joe：所有界面先出背景再出玻璃）=====
+     不是缓存问题：界面从 hidden 切到可见时，15% 透色与文字先上屏，
+     backdrop-filter 的模糊层晚一两帧才栅格出来，于是先透出清晰背景、
+     玻璃随后才“长”出来。对策：显示瞬间先给玻璃一层较实的霜面底色，
+     .3s 内熔化回 15% 透感——模糊迟到的那几帧被霜面盖住，看不见闪现；
+     模糊到位后剩下的只是底色平滑变透。只动 background-color（渐变高光层
+     不动），动画随 :not(.hidden) 匹配而启动、隐藏即撤销，每次打开都生效。 */
+  @keyframes glassMelt {
+    from { background-color: rgba(38,48,70,.62); }
+  }
+  @keyframes glassMeltCream {
+    from { background-color: rgba(247,236,216,.94); }
+  }
+  .view:not(.hidden) .card,
+  .overlay:not(.hidden) .popup:not(.letter-popup),
+  .view:not(.hidden) .cover-title,
+  .view:not(.hidden) .gal-map,
+  #voiceIntro:not(.hidden) .voice-glass,
+  #player:not(.hidden):not(.film-mode) .player-wrap {
+    animation: glassMelt .3s ease-out;
+  }
+  .overlay:not(.hidden) .popup.letter-popup {
+    animation: glassMeltCream .3s ease-out;
+  }
+  /* 密码错误抖动与熔化同为 animation：抖动时以 shake 为准（熔化此时早已跑完） */
+  .view:not(.hidden) .card.shake { animation: shake .35s ease; }
+  /* ENTER 在场时身后视图 opacity:0，熔化动画别在入口层后先跑完；
+     ENTER 消失（.gone）后选择器才匹配，锁卡带着霜面熔化淡入 */
+  body:has(#entryGate:not(.gone)) .view .card,
+  body:has(#entryGate:not(.gone)) .view .cover-title,
+  body:has(#entryGate:not(.gone)) .view .gal-map {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce) {
+    .view:not(.hidden) .card,
+    .overlay:not(.hidden) .popup,
+    .view:not(.hidden) .cover-title,
+    .view:not(.hidden) .gal-map,
+    #voiceIntro:not(.hidden) .voice-glass,
+    #player:not(.hidden):not(.film-mode) .player-wrap {
+      animation: none;
+    }
+  }
 </style>
 </head>
 <body>
@@ -3213,18 +3257,23 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     navPushSoon();
   }
 
-  /* 液态玻璃预热（2026-12-14）：进 player 后主片有 78 秒跑道，空闲时逐个把
-     片尾弹窗链（ov1–ov7/贺信/ov9）以近零透明度真渲染两帧，首开不再现算
-     backdrop 着色器/图层/栅格。一次一个、走 idle，不抢主片解码；
-     弹窗已打开或切后台就停，不在真弹窗上叠预热层。只做一轮。 */
+  /* 液态玻璃预热（2026-12-14）：进菜单/相册/player 后空闲时逐个把全部弹窗
+     （ov1–ov9/贺信/毛片）以近零透明度真渲染两帧，首开不再现算 backdrop
+     着色器/图层/栅格（配合 glassMelt 霜面熔化，闪现双保险）。一次一个、
+     走 idle，不抢主片解码；真弹窗打开或切后台时延后重试，不叠预热层、
+     也不放弃整轮。只做一轮。 */
   var glassPrewarmDone = false;
   function scheduleGlassPrewarm() {
     if (glassPrewarmDone) return;
     glassPrewarmDone = true;
-    var list = [ov1, ov2, ov3, ov4, ov5, ov6, ov7, ovLetter, ov9];
-    var i = 0;
+    var list = [ov1, ov2, ov3, ov4, ov5, ov6, ov7, ov8, ovLetter, ov9, ovMaopian];
+    var i = 0, retries = 0;
     function step() {
-      if (i >= list.length || curOv || document.hidden) return;
+      if (i >= list.length) return;
+      if (curOv || document.hidden) {
+        if (++retries <= 30) setTimeout(step, 1000);
+        return;
+      }
       var ov = list[i++];
       if (!ov || !ov.classList.contains('hidden')) { step(); return; }
       ov.classList.add('glass-prewarm');
@@ -3249,7 +3298,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   function show(name) {
     if (name === 'cover') preloadLetterAudio(); /* 进菜单即预加载贺信清唱 */
     if (name === 'gallery') preloadEgg28Audio(); /* 进相册即预加载 2/28 号彩蛋语音 */
-    if (name === 'player') scheduleGlassPrewarm(); /* 主片期空闲预热片尾弹窗玻璃 */
+    if (name === 'cover' || name === 'gallery' || name === 'player') scheduleGlassPrewarm(); /* 进菜单即空闲预热全部弹窗玻璃，不等主片 */
     settleView();
     if (curOv === 'ovMaopian') { stopMaopianVideo(); ovMaopian.classList.add('hidden'); settleOv(); curOv = null; }
     if (curView === 'player' && name !== 'player') {
