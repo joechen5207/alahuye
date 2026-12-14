@@ -173,16 +173,21 @@
   .egg-mark.playing { background: #e2553f; color: #fff; }
   .egg-hint { font-size: 20px; line-height: 1; }
   .egg-mark--head { display: inline-flex; vertical-align: middle; margin-left: 10px; }
-  .wave { display: flex; align-items: center; justify-content: center; gap: 6px; height: 72px; }
-  .wave .bar {
-    width: 7px; border-radius: 3px; background: #e2553f;
-    height: 18px; transform-origin: center;
-    animation: waveBounce 0.9s ease-in-out infinite;
+  /* 彩蛋像素格读条：16 格逐个点亮，和像素!/刮卡/标题屏一套 */
+  .pixel-progress { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 72px; padding: 8px 2px; }
+  .pixel-progress .cell {
+    width: 14px; height: 14px; flex: 0 0 auto;
+    background: rgba(247,236,216,.16);
+    border: 2px solid rgba(43,38,32,.72);
+    box-shadow: 2px 2px 0 rgba(17,21,31,.72);
+    image-rendering: pixelated;
+    transition: background-color .12s steps(2, end), transform .12s steps(2, end);
   }
-  .wave .bar:nth-child(even) { background: #ffe9a8; }
-  @keyframes waveBounce {
-    0%, 100% { transform: scaleY(0.35); }
-    50% { transform: scaleY(1); }
+  .pixel-progress .cell.on { background: #e2553f; transform: translate(-1px,-1px); }
+  .pixel-progress .cell.on:nth-child(even) { background: #ffe9a8; }
+  @media (max-width: 380px) {
+    .pixel-progress { gap: 4px; }
+    .pixel-progress .cell { width: 12px; height: 12px; }
   }
   .egg-wrap--lb { position: fixed; top: calc(20px + env(safe-area-inset-top)); right: 16px; z-index: 33; display: none; align-items: center; gap: 6px; }
   .egg-wrap--lb.show { display: flex; }
@@ -1579,7 +1584,7 @@
   body.ov-open .star-sparkles, body.in-player .star-sparkles { animation-play-state: paused; }
   /* 3) 弹窗内小动画（贴纸摇晃/蛋糕跳/彩蛋脉冲/波形）自成合成层，
         不拖玻璃父层逐帧重绘 */
-  .overlay .sticker-img, .popup .cake, .popup .egg-mark, .wave .bar { will-change: transform; }
+  .overlay .sticker-img, .popup .cake, .popup .egg-mark, .pixel-progress .cell { will-change: transform; }
   /* 4) 遮罩淡入 .3s→.18s：opacity 动画期间 backdrop 每帧重栅格，少算几帧 */
   .overlay { transition: opacity .18s ease, visibility .18s ease; }
   /* 5) 预热态（JS 主片期空闲逐个套用）：近零透明度真渲染一遍弹窗玻璃，
@@ -2093,7 +2098,7 @@
       <div class="cake">🎉</div>
       <h2>恭喜你，<br>彩蛋被你找到了</h2>
       <button id="egg2Btn" class="egg-mark" aria-label="彩蛋">!</button>
-      <div id="ov4Wave" class="wave" style="display:none" aria-hidden="true"></div>
+      <div id="ov4Progress" class="pixel-progress" style="display:none" aria-hidden="true"></div>
       <div class="row"><button id="ov4Continue" class="px-btn primary">继续 ▸</button></div>
     </div>
   </div>
@@ -2108,7 +2113,7 @@
           <button id="ov5Yes" class="px-btn primary">是</button>
         </div>
       </div>
-      <div id="ov5Wave" class="wave" style="display:none" aria-hidden="true"></div>
+      <div id="ov5Progress" class="pixel-progress" style="display:none" aria-hidden="true"></div>
     </div>
   </div>
 
@@ -4278,14 +4283,29 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
 
   var egg2Audio = document.getElementById('egg2Audio');
   var egg2Btn = document.getElementById('egg2Btn');
-  var ov4Wave = document.getElementById('ov4Wave');
+  var ov4Progress = document.getElementById('ov4Progress');
   var ov4Continue = document.getElementById('ov4Continue');
-  for (var j = 0; j < 13; j++) {
-    var b = document.createElement('div');
-    b.className = 'bar';
-    b.style.animationDelay = (j * 0.08) + 's';
-    ov4Wave.appendChild(b);
+  /* 像素格进度：按音频 currentTime/duration 点亮 16 格；时长未知时先亮 1 格等 metadata */
+  function makePixelProgress(box, audio) {
+    var cells = [], timer = null;
+    for (var k = 0; k < 16; k++) {
+      var c = document.createElement('div');
+      c.className = 'cell';
+      box.appendChild(c); cells.push(c);
+    }
+    function paint() {
+      var ratio = (isFinite(audio.duration) && audio.duration > 0)
+        ? Math.min(1, Math.max(0, audio.currentTime / audio.duration)) : 0;
+      var lit = Math.max(ratio > 0 ? 1 : 0, Math.round(ratio * cells.length));
+      cells.forEach(function (c, idx) { c.classList.toggle('on', idx < lit); });
+    }
+    return {
+      start: function () { this.stop(); paint(); timer = setInterval(paint, 100); },
+      stop: function () { if (timer) { clearInterval(timer); timer = null; } },
+      reset: function () { this.stop(); cells.forEach(function (c) { c.classList.remove('on'); }); }
+    };
   }
+  var ov4Pixel = makePixelProgress(ov4Progress, egg2Audio);
   var egg2Gen = 0, egg2Playing = false;
   /* ov4 出口统一清理：代次作废 + egg2Playing 清零 + 停声/清定时器/复位 UI。
      所有离开 ov4 的路径（弹窗切换/关弹窗/系统返回/回锁/切后台）都走这里，
@@ -4295,7 +4315,8 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (typeof egg2Timer !== 'undefined' && egg2Timer) { clearTimeout(egg2Timer); egg2Timer = null; }
     if (typeof egg2Audio !== 'undefined' && egg2Audio) { try { egg2Audio.pause(); } catch (e) {} }
     if (typeof egg2Btn !== 'undefined' && egg2Btn) { egg2Btn.classList.remove('playing'); egg2Btn.disabled = false; }
-    if (typeof ov4Wave !== 'undefined' && ov4Wave) ov4Wave.style.display = 'none';
+    if (typeof ov4Pixel !== 'undefined' && ov4Pixel) ov4Pixel.reset();
+    if (typeof ov4Progress !== 'undefined' && ov4Progress) ov4Progress.style.display = 'none';
     duckBgm(false);
   }
   function playEgg2(autoplay) {
@@ -4314,7 +4335,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       /* 自动播放被拦截：不推进，停在弹窗等用户点感叹号手动播 */
       if (egg2Timer) { clearTimeout(egg2Timer); egg2Timer = null; }
       egg2Btn.classList.remove('playing'); egg2Btn.disabled = false;
-      ov4Wave.style.display = 'none';
+      ov4Pixel.reset(); ov4Progress.style.display = 'none';
       duckBgm(false);
     });
     // [rebuild fix] 语音卡住/静音循环时超时自动推进
@@ -4322,7 +4343,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     egg2Timer = setTimeout(function () { if (gen === egg2Gen) egg2Advance(); },
       ((isFinite(egg2Audio.duration) && egg2Audio.duration > 0) ? egg2Audio.duration + 2 : 10) * 1000);
     egg2Btn.classList.add('playing'); egg2Btn.disabled = true; /* 播放中!防误停，推进走继续/播完 */
-    ov4Wave.style.display = 'flex';
+    ov4Progress.style.display = 'flex'; ov4Pixel.start();
     duckBgm(true);
     hm('c0', 'egg2', 'p08');
   }
@@ -4351,7 +4372,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     try { egg2Audio.pause(); } catch (e) {} /* 超时推进时原语音可能还在响，必须掐掉 */
     if (egg2Timer) { clearTimeout(egg2Timer); egg2Timer = null; }
     egg2Btn.classList.remove('playing'); egg2Btn.disabled = false;
-    ov4Wave.style.display = 'none';
+    ov4Pixel.reset(); ov4Progress.style.display = 'none';
     duckBgm(false);
     resetOv5();
     showOv(ov5);
@@ -4361,22 +4382,18 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
 
   var egg3Audio = document.getElementById('egg3Audio');
   var ov5Ask = document.getElementById('ov5Ask');
-  var ov5Wave = document.getElementById('ov5Wave');
-  for (var i = 0; i < 13; i++) {
-    var bar = document.createElement('div');
-    bar.className = 'bar';
-    bar.style.animationDelay = (i * 0.08) + 's';
-    ov5Wave.appendChild(bar);
-  }
+  var ov5Progress = document.getElementById('ov5Progress');
+  var ov5Pixel = makePixelProgress(ov5Progress, egg3Audio);
   function resetOv5() {
     ov5Ask.style.display = '';
-    ov5Wave.style.display = 'none';
+    ov5Pixel.reset();
+    ov5Progress.style.display = 'none';
   }
   function playEgg3() {
     ensureAudio();
     ov5Ask.style.display = 'none';
-    ov5Wave.style.display = 'flex';
-    egg3Audio.currentTime = 0;
+    ov5Progress.style.display = 'flex';
+    egg3Audio.currentTime = 0; ov5Pixel.start();
     egg3Done = false;
     var p3 = egg3Audio.play();
     if (p3 && p3.catch) p3.catch(function () {
@@ -4402,6 +4419,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     egg3Done = true;
     try { egg3Audio.pause(); } catch (e) {} /* 超时推进时原语音可能还在响，必须掐掉 */
     if (egg3Timer) { clearTimeout(egg3Timer); egg3Timer = null; }
+    ov5Pixel.reset();
     duckBgm(false); showOv(ov7);
   }
   egg3Audio.addEventListener('ended', egg3Advance);
