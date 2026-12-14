@@ -268,15 +268,20 @@
   .done-text { font-family: "Press Start 2P", monospace; font-size: 17px; line-height: 1.7; color: #ffe9a8; letter-spacing: 1px; text-align: center; max-width: 340px; }
   .again { position: fixed; left: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 6; }
   /* 毛片版：蛋糕完成页入口（祝福下方偏右，与左下角再次浏览分开）+ 全屏播放层 */
-  .maopian-entry { align-self: flex-end; margin-top: -12px; margin-right: 2px; opacity: .94; }
-  .maopian-scratch { position: relative; }
-  .maopian-under { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 7px; }
+  .maopian-entry { align-self: flex-end; margin-top: -8px; margin-right: 6px; transform: rotate(-2deg); }
+  /* 刮刮乐小卡 A（Joe 2026-12-14 选定）：奶油卡身+红色卡头（奶油像素点）+纯灰涂层内嵌，
+     黑硬边框+硬阴影，像一张贴在蛋糕页右下角的小刮卡；刮开后卡框保留 */
+  .maopian-card { width: 142px; box-sizing: border-box; background: #f7ecd8; border: 3px solid #2b2620; box-shadow: 5px 5px 0 rgba(17,21,31,.85); padding: 0 10px 10px; }
+  .maopian-card-head { height: 18px; margin: 0 -10px 9px; background-color: #e2553f; border-bottom: 3px solid #2b2620;
+    background-image: repeating-linear-gradient(90deg, transparent 0 9px, #f7ecd8 9px 15px, transparent 15px 24px);
+    background-size: 100% 6px; background-repeat: no-repeat; background-position: center; }
+  .maopian-scratch { position: relative; border: 2px solid #8a929e; background: #f7ecd8; }
+  .maopian-under { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px; }
   .maopian-shh { font-size: 14px; line-height: 1; }
-  .maopian-quiet { font-family: "ZCOOL KuaiLe", "PingFang SC", sans-serif; font-size: 11px; color: #f7ecd8; letter-spacing: 2px; opacity: .92; white-space: nowrap; }
-  #maopianBtn { font-size: 13px; padding: 5px 11px; border-width: 2px; box-shadow: 2px 2px 0 #2b2620; }
+  .maopian-quiet { font-family: "ZCOOL KuaiLe", "PingFang SC", sans-serif; font-size: 11px; color: #2b2620; letter-spacing: 2px; white-space: nowrap; }
+  #maopianBtn { font-size: 13px; padding: 5px 11px; }
   #maopianBtn:disabled { cursor: default; }
-  /* 像素刮刮卡（Joe 2026-12-14）：涂层是故意保留的像素元素，硬边框+硬阴影+像素格涂层 */
-  #maopianCanvas { position: absolute; inset: 0; width: 100%; height: 100%; border: 3px solid #2b2620; box-shadow: 4px 4px 0 rgba(17,21,31,.85); image-rendering: pixelated; touch-action: none; cursor: pointer; transition: opacity .35s ease; -webkit-tap-highlight-color: transparent; }
+  #maopianCanvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: pointer; transition: opacity .35s ease; -webkit-tap-highlight-color: transparent; }
   #maopianCanvas.gone { opacity: 0; pointer-events: none; }
   #ovMaopian { z-index: 30; background: rgba(10,12,20,.94); flex-direction: column; gap: 16px; }
   /* 毛片 4:3：按高度限宽，矮宽屏（Pura X Max 内屏横置 ~860×610、微信内更矮）
@@ -1342,7 +1347,8 @@
   }
   .px-btn.primary { background: rgba(226,85,63,.80); border-color: rgba(255,255,255,.5); }
   .px-btn.ghost { background: rgba(255,255,255,.16); }
-  #maopianBtn { border-width: 1px; box-shadow: 0 8px 20px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.65); }
+  /* 毛片按钮在奶油刮卡上：红底白字+硬边框硬阴影，白玻璃白字在奶油底会糊掉 */
+  #maopianBtn { background: #e2553f; color: #fff; border: 2px solid #2b2620; border-radius: 6px; box-shadow: 2px 2px 0 #2b2620; text-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .egg-mark {
     background: rgba(255,255,255,.22); color: #fff;
     border: 1px solid rgba(255,255,255,.55); border-radius: 50%;
@@ -1801,13 +1807,16 @@
       </svg>
       <div class="done-text">¡Feliz cumpleaños,<br>mi queridísimo amigo!</div>
       <div class="maopian-entry">
-        <div class="maopian-scratch" id="maopianScratch">
-          <div class="maopian-under">
-            <div class="maopian-shh" aria-hidden="true">🤫</div>
-            <div class="maopian-quiet">悄悄欣赏</div>
-            <button id="maopianBtn" class="px-btn" disabled>毛片版</button>
+        <div class="maopian-card">
+          <div class="maopian-card-head" aria-hidden="true"></div>
+          <div class="maopian-scratch" id="maopianScratch">
+            <div class="maopian-under">
+              <div class="maopian-shh" aria-hidden="true">🤫</div>
+              <div class="maopian-quiet">悄悄欣赏</div>
+              <button id="maopianBtn" class="px-btn" disabled>毛片版</button>
+            </div>
+            <canvas id="maopianCanvas" role="button" tabindex="0" aria-label="刮一刮"></canvas>
           </div>
-          <canvas id="maopianCanvas" role="button" tabindex="0" aria-label="刮一刮"></canvas>
         </div>
       </div>
     </div>
@@ -3570,32 +3579,15 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     var ctx = maopianCanvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalCompositeOperation = 'source-over';
-    /* 像素刮刮卡涂层：4px 银色像素格棋盘 + 金色像素星点 + 红像素虚线内框 */
-    var px = 4;
-    for (var gy = 0; gy < r.height; gy += px) {
-      for (var gx = 0; gx < r.width; gx += px) {
-        ctx.fillStyle = ((gx / px + gy / px) % 2 === 0) ? '#c3c9d2' : '#a7aeb9';
-        ctx.fillRect(gx, gy, px, px);
-      }
-    }
-    for (var i = 0; i < 46; i++) {
-      ctx.fillStyle = Math.random() < .45 ? '#ffd94d' : 'rgba(255,255,255,.75)';
-      ctx.fillRect(Math.floor(Math.random() * r.width / px) * px,
-        Math.floor(Math.random() * r.height / px) * px, px, px);
-    }
-    ctx.fillStyle = '#e2553f';
-    for (var bx = 4; bx < r.width - 4; bx += 8) {
-      ctx.fillRect(bx, 4, 4, 4); ctx.fillRect(bx, r.height - 8, 4, 4);
-    }
-    for (var by = 4; by < r.height - 4; by += 8) {
-      ctx.fillRect(4, by, 4, 4); ctx.fillRect(r.width - 8, by, 4, 4);
-    }
-    /* 像素字：深字+右下硬像素影 */
-    ctx.font = '13px "ZCOOL KuaiLe", "PingFang SC", sans-serif';
+    /* 纯灰刮刮乐涂层（Joe 2026-12-14：像素格不像刮刮乐，纯灰才像）：
+       银灰微渐变模拟刮涂层金属感，不加棋盘/星点/虚线 */
+    var grad = ctx.createLinearGradient(0, 0, r.width, r.height);
+    grad.addColorStop(0, '#c2c9d2'); grad.addColorStop(.5, '#b4bcc6'); grad.addColorStop(1, '#a7aeb9');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, r.width, r.height);
+    ctx.font = '14px "ZCOOL KuaiLe", "PingFang SC", sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(255,255,255,.85)';
-    ctx.fillText('刮一刮', r.width / 2 + 2, r.height / 2 + 2);
-    ctx.fillStyle = '#2b2620';
+    ctx.fillStyle = '#3a414c';
     ctx.fillText('刮一刮', r.width / 2, r.height / 2);
     return true;
   }
@@ -3633,14 +3625,14 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     var ctx = maopianCanvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalCompositeOperation = 'destination-out';
-    /* 像素刮除：24px 方块笔刷沿路径按 4px 网格落块，刮痕是像素块不是圆滑线 */
+    /* 刮除：14px 圆刷沿路径落点，刮痕像指甲/硬币刮开涂层 */
     var from = maopianLast || { x: x, y: y };
     var dist = Math.hypot(x - from.x, y - from.y);
     var steps = Math.max(1, Math.ceil(dist / 4));
     for (var si = 0; si <= steps; si++) {
-      var sx = Math.round((from.x + (x - from.x) * si / steps) / 4) * 4;
-      var sy = Math.round((from.y + (y - from.y) * si / steps) / 4) * 4;
-      ctx.fillRect(sx - 12, sy - 12, 24, 24);
+      var sx = from.x + (x - from.x) * si / steps;
+      var sy = from.y + (y - from.y) * si / steps;
+      ctx.beginPath(); ctx.arc(sx, sy, 14, 0, Math.PI * 2); ctx.fill();
     }
     maopianLast = { x: x, y: y };
     var now = Date.now();
