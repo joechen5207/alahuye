@@ -523,8 +523,8 @@
   .letter-paper, .letter-body { font-family: "ZCOOL KuaiLe", "PingFang SC", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; }
 
   /* ===== 全站背景：公路雪山视频（新生成素材，非正片）+ 深色蒙版 ===== */
-  /* 所有 .card/.popup 均为 70% 半透明毛玻璃（见上方基础规则），透出公路雪山又不抢文字；
-     背景视频固定在 body 层延续到密码/菜单等卡片页，放映/展厅页暂停只留静帧垫底 */
+  /* 所有 .card/.popup 均为液态玻璃 B 档（见文末样式块）；
+     背景视频固定在 body 层延续到卡片页与相册页，放映页暂停只留静帧垫底 */
   .lock-bg-video, .lock-bg-mask {
     position: fixed; inset: 0; width: 100%; height: 100%;
     pointer-events: none;
@@ -815,7 +815,6 @@
   /* 报幕：黑屏星空 + 像素车横穿（戴耳机分支，视频开始前） */
   #voiceIntro { position: fixed; inset: 0; z-index: 55; background: #05070f; }
   #voiceIntro.hidden { display: none; }
-  #voiceRoad { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
   #voiceMonkey { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%);
     width: min(240px, 60vw); max-height: 52dvh; object-fit: cover; border-radius: 18px;
     box-shadow: 0 10px 36px rgba(0,0,0,.55); pointer-events: none; }
@@ -841,6 +840,207 @@
         calc(100vw - 28px - env(safe-area-inset-left) - env(safe-area-inset-right)),
         calc((100dvh - 104px) * 16 / 9));
     }
+  }
+
+  /* ===== 液态玻璃 B 档（2026-12-14 Joe 选定）：32% 白 + 高光边，白字深阴影 =====
+     全 .card/.popup 统一；背景公路雪山透进来，不再是灰奶油实心块 */
+  .card, .popup {
+    position: relative;
+    background:
+      linear-gradient(135deg, rgba(255,255,255,.20), rgba(255,255,255,.04) 42%, rgba(255,255,255,0) 58%),
+      rgba(255,255,255,.32);
+    -webkit-backdrop-filter: blur(18px) saturate(1.6) brightness(1.08);
+    backdrop-filter: blur(18px) saturate(1.6) brightness(1.08);
+    border: 1px solid rgba(255,255,255,.55);
+    border-radius: 28px;
+    box-shadow:
+      0 24px 60px rgba(0,0,0,.35),
+      inset 0 1px 0 rgba(255,255,255,.75),
+      inset 0 -1px 0 rgba(255,255,255,.18),
+      inset 1px 0 0 rgba(255,255,255,.25),
+      inset -1px 0 0 rgba(255,255,255,.12);
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0,0,0,.55), 0 4px 18px rgba(0,0,0,.35);
+  }
+  /* 顶部高光线（替掉像素装饰条） */
+  .card::before, .popup::before {
+    content: "";
+    position: absolute; top: 1px; left: 28px; right: 28px;
+    width: auto; height: 1px; transform: none;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.9), transparent);
+    pointer-events: none;
+  }
+  /* 内圈高光描边（替掉虚线框） */
+  .card::after {
+    inset: 0; border-radius: inherit;
+    border: 1px solid rgba(255,255,255,.18);
+  }
+  .tag {
+    border: 1px solid rgba(255,255,255,.6);
+    border-radius: 999px;
+    box-shadow: 0 6px 18px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.5);
+    text-shadow: 0 1px 2px rgba(0,0,0,.4);
+  }
+  /* 玻璃上的强调色提亮，压得住深色背景 */
+  .card .date, .lines p:last-child, .popup h2, .poster-title,
+  .letter-quote, .pwd-err { color: #ffb09e; }
+  .lock-bypass-tip { color: #ffb09e !important; }
+  .lock-cal-tip { color: rgba(255,255,255,.88); }
+  .card .sub, .popup .note { color: #fff; }
+  .letter-body { text-shadow: 0 1px 3px rgba(0,0,0,.65), 0 2px 10px rgba(0,0,0,.45); }
+  /* 主菜单大标题：黄块改玻璃内嵌 */
+  .cover-title, #cover .cover-title {
+    background: rgba(255,255,255,.14);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,.45);
+    border-radius: 20px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 10px 28px rgba(0,0,0,.22);
+    text-shadow: 0 2px 6px rgba(0,0,0,.55), 0 6px 24px rgba(0,0,0,.4);
+  }
+  /* 卡片/弹窗内按钮：玻璃胶囊，主按钮红玻璃 */
+  .card .px-btn, .popup .px-btn {
+    background: rgba(255,255,255,.22);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,.55);
+    border-radius: 999px;
+    box-shadow: 0 10px 26px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.65);
+    text-shadow: 0 1px 3px rgba(0,0,0,.5);
+    -webkit-backdrop-filter: blur(10px) saturate(1.4);
+    backdrop-filter: blur(10px) saturate(1.4);
+  }
+  .card .px-btn.primary, .popup .px-btn.primary {
+    background: rgba(226,85,63,.80);
+    border-color: rgba(255,255,255,.5);
+  }
+  .card .px-btn.ghost { background: rgba(255,255,255,.16); }
+  #cover #toGallery { box-shadow: 0 12px 30px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.55); }
+  #cover #toAsk {
+    background: rgba(255,255,255,.16); color: rgba(255,255,255,.92);
+    border: 1px solid rgba(255,255,255,.45);
+    box-shadow: 0 8px 22px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.5);
+  }
+  .card .px-btn:hover, .popup .px-btn:hover { box-shadow: 0 12px 28px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.7); }
+  .card .px-btn:active, .popup .px-btn:active { transform: translate(1px, 1px) scale(.98); box-shadow: 0 6px 16px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.6); }
+  /* 密码框 / 倒计时：深色玻璃内嵌 */
+  .card .pwd {
+    color: #fff; background: rgba(10,14,24,.30);
+    border: 1px solid rgba(255,255,255,.5); border-radius: 16px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 2px 10px rgba(0,0,0,.25);
+    text-shadow: 0 1px 3px rgba(0,0,0,.6);
+  }
+  .card .pwd::placeholder { color: rgba(255,255,255,.55); }
+  #lockGate .lock-count {
+    color: #ffe9a8; background: rgba(10,14,24,.40);
+    border: 1px solid rgba(255,255,255,.38); border-radius: 16px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 2px 12px rgba(0,0,0,.3);
+  }
+  #lockGate .lock-cal-btn {
+    color: #1d2436; background: rgba(255,233,168,.90);
+    border: 1px solid rgba(255,255,255,.65); border-radius: 999px;
+    box-shadow: 0 10px 26px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.8);
+    text-shadow: none;
+  }
+  .letter-hint {
+    background: rgba(255,255,255,.22); color: #fff;
+    border: 1px solid rgba(255,255,255,.55); border-radius: 999px;
+    box-shadow: 0 10px 26px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.65);
+    text-shadow: 0 1px 3px rgba(0,0,0,.5);
+  }
+  .popup .egg-mark {
+    background: rgba(255,233,168,.90); color: #2b2620;
+    border: 1px solid rgba(255,255,255,.65); border-radius: 50%;
+    box-shadow: 0 10px 24px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.8);
+    text-shadow: none;
+  }
+  /* 弹窗遮罩放轻，公路背景透进来给玻璃折射（毛片层自有深底不变） */
+  .overlay { background: rgba(10,14,24,.36); }
+  #ovMaopian { background: rgba(10,12,20,.94); }
+  /* 不支持 backdrop-filter 的旧内核：深色玻璃兜底，白字仍可读 */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .card, .popup { background: rgba(30,38,56,.74); }
+    .card .px-btn, .popup .px-btn { background: rgba(255,255,255,.18); }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .card, .popup { background: rgba(30,38,56,.88); }
+  }
+
+  /* ===== 猴子报幕页：公路背景透出 + 猴子装进液态玻璃卡 ===== */
+  #voiceIntro {
+    background: radial-gradient(90% 70% at 50% 42%, rgba(10,14,24,.16), rgba(10,14,24,.44) 100%);
+    /* 公路背景保持清晰透出；身后的 ready 卡片由 JS 藏起，不抢猴子 */
+  }
+  .voice-glass {
+    position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%);
+    width: min(310px, 76vw); padding: 10px;
+    background:
+      linear-gradient(135deg, rgba(255,255,255,.20), rgba(255,255,255,.04) 42%, rgba(255,255,255,0) 58%),
+      rgba(255,255,255,.32);
+    -webkit-backdrop-filter: blur(18px) saturate(1.6) brightness(1.08);
+    backdrop-filter: blur(18px) saturate(1.6) brightness(1.08);
+    border: 1px solid rgba(255,255,255,.55);
+    border-radius: 28px;
+    box-shadow:
+      0 24px 60px rgba(0,0,0,.35),
+      inset 0 1px 0 rgba(255,255,255,.75),
+      inset 0 -1px 0 rgba(255,255,255,.18),
+      inset 1px 0 0 rgba(255,255,255,.25),
+      inset -1px 0 0 rgba(255,255,255,.12);
+  }
+  .voice-glass::before {
+    content: ""; position: absolute; top: 1px; left: 28px; right: 28px; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.9), transparent);
+    pointer-events: none;
+  }
+  #voiceMonkey {
+    position: static; transform: none;
+    display: block; width: 100%; max-height: 56dvh;
+    object-fit: cover; border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    pointer-events: none;
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .voice-glass { background: rgba(30,38,56,.74); }
+    #voiceIntro { background: rgba(10,14,24,.45); }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .voice-glass { background: rgba(30,38,56,.88); }
+  }
+
+  /* ===== intro_chat 竖屏：9:16 玻璃容器居中，公路背景透出，无横屏黑边 =====
+     片头阶段 player 无 film-mode；切主片加 film-mode 后恢复宽屏播放器 */
+  #player:not(.film-mode) .player-wrap {
+    width: min(92vw, 440px, calc((100vh - 190px) * 9 / 16));
+    width: min(92vw, 440px, calc((100dvh - 190px) * 9 / 16));
+    max-width: min(92vw, 440px, calc((100vh - 190px) * 9 / 16));
+    max-width: min(92vw, 440px, calc((100dvh - 190px) * 9 / 16));
+    margin: 0 auto; padding: 10px;
+    background:
+      linear-gradient(135deg, rgba(255,255,255,.20), rgba(255,255,255,.04) 42%, rgba(255,255,255,0) 58%),
+      rgba(255,255,255,.32);
+    -webkit-backdrop-filter: blur(18px) saturate(1.6) brightness(1.08);
+    backdrop-filter: blur(18px) saturate(1.6) brightness(1.08);
+    border: 1px solid rgba(255,255,255,.55);
+    border-radius: 28px;
+    box-shadow:
+      0 24px 60px rgba(0,0,0,.35),
+      inset 0 1px 0 rgba(255,255,255,.75),
+      inset 0 -1px 0 rgba(255,255,255,.18),
+      inset 1px 0 0 rgba(255,255,255,.25),
+      inset -1px 0 0 rgba(255,255,255,.12);
+  }
+  #player:not(.film-mode) #introBox {
+    background: transparent; border-radius: 20px; overflow: hidden;
+  }
+  #player:not(.film-mode) #intro {
+    width: 100%; height: auto; max-width: none; max-height: none;
+    aspect-ratio: 9 / 16; object-fit: cover;
+    background: transparent; border-radius: 20px; margin: 0;
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    #player:not(.film-mode) .player-wrap { background: rgba(30,38,56,.74); }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    #player:not(.film-mode) .player-wrap { background: rgba(30,38,56,.88); }
   }
 </style>
 </head>
@@ -966,7 +1166,7 @@
 <button id="globalMute" aria-label="音乐开关" title="音乐">♪</button>
   <div id="entryGate"><button class="px-btn primary entry-btn" type="button">ENTER</button></div>
 
-  <!-- 全站公路雪山背景（body 层固定，卡片页播放、放映/展厅暂停） -->
+  <!-- 全站公路雪山背景（body 层固定，卡片页/相册页/报幕页/片头播放、主片暂停） -->
   <video id="lockBgVideo" class="lock-bg-video" data-src="assets/bg_road.mp4" poster="assets/bg_road_poster.jpg" muted autoplay loop playsinline webkit-playsinline x5-playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
   <div class="lock-bg-mask" aria-hidden="true"></div>
   <!-- 视图 0：密码门 -->
@@ -1188,8 +1388,9 @@
 
   <!-- 报幕层：戴耳机确认后、片头前 -->
   <div id="voiceIntro" class="hidden" aria-hidden="true">
-    <canvas id="voiceRoad"></canvas>
-    <video id="voiceMonkey" src="assets/monkey.mp4" muted loop playsinline webkit-playsinline x5-playsinline preload="auto"></video>
+    <div class="voice-glass">
+      <video id="voiceMonkey" src="assets/monkey.mp4" muted loop playsinline webkit-playsinline x5-playsinline preload="auto"></video>
+    </div>
   </div>
   <audio id="introVoice" src="assets/intro_voice.m4a" preload="auto"></audio>
 
@@ -1537,6 +1738,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (typeof resetFilmSkip === 'function') resetFilmSkip(); /* 跨阶段清兜底残留 */
     introBox.classList.add('off');
     intro.pause();
+    pauseLockBgVideo(); /* 切主片：公路背景停，画面让给正片 */
     filmBox.classList.remove('off');
     views.player.classList.add('film-mode'); /* 主片宽屏放大，片头不套用 */
     film.muted = false; film.currentTime = 0;
@@ -1564,6 +1766,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     filmBox.classList.add('off');
     views.player.classList.remove('film-mode');
     introBox.classList.remove('off');
+    playLockBgVideo(); /* 片头竖屏阶段公路背景透出续播 */
     film.pause(); film.muted = true; film.currentTime = 0;
     /* 已在开头（预解锁已归零）就别再 seek：iOS 微信里起播前 seek 易让解码器卡首帧 */
     if ((intro.currentTime || 0) > 0.1 || intro.ended) { try { intro.currentTime = 0; } catch (e) {} }
@@ -2168,6 +2371,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
             /* 小视频阶段：离开时置的 introSwitched=true 必须重置，
                否则 ended 不切主片、卡死在片头；定时器等点播后再武装 */
             introSwitched = false;
+            playLockBgVideo();
             if (introPlayBtn) introPlayBtn.style.display = '';
             /* 暂停待播：不启动超时定时器，等用户点 ▶ 播起来后由 playing 武装 */
             if (introTimer) { clearTimeout(introTimer); introTimer = null; }
@@ -2306,9 +2510,13 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     im.src = url;
   }
   var lockBgVideo = document.getElementById('lockBgVideo');
-  /* 背景视频播放的卡片页；player/gallery 有自己的画面，暂停只留静帧垫底省解码 */
-  var BG_VIDEO_VIEWS = { lockGate: 1, gate: 1, consent: 1, cover: 1, ask: 1, ready: 1 };
-  function bgVideoView(name) { return !name || !!BG_VIDEO_VIEWS[name]; }
+  /* 背景视频播放页：卡片页 + 相册页 + 片头竖屏阶段；主片有自己的画面，暂停只留静帧垫底省解码 */
+  var BG_VIDEO_VIEWS = { lockGate: 1, gate: 1, consent: 1, cover: 1, ask: 1, ready: 1, gallery: 1 };
+  /* player 片头（intro_chat 竖屏）阶段也播公路背景，切主片后停 */
+  function bgVideoView(name) {
+    return !name || !!BG_VIDEO_VIEWS[name] ||
+      (name === 'player' && typeof introSwitched !== 'undefined' && !introSwitched);
+  }
   function lockBgStaticOnly() {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
     var c = navigator.connection;
@@ -2324,7 +2532,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   function pauseLockBgVideo() {
     if (lockBgVideo) { try { lockBgVideo.pause(); } catch (e) {} }
   }
-  /* 微信等环境自动播放被拦时，卡片页任意点按（含 ENTER 那一下冒泡）重试起播 */
+  /* 微信等环境自动播放被拦时，背景页任意点按（含 ENTER 那一下冒泡）重试起播 */
   document.addEventListener('pointerdown', function () {
     if (typeof curView !== 'undefined' && bgVideoView(curView)) playLockBgVideo();
   });
@@ -2332,9 +2540,9 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (!lockBgVideo || lockBgStaticOnly()) { done(); return; }
     if (!lockBgVideo.getAttribute('src')) lockBgVideo.setAttribute('src', lockBgVideo.getAttribute('data-src'));
     preloadMediaEl(lockBgVideo, function () {
-      /* 预缓存轮到它时若仍在卡片页（含 ENTER 未点，点开即是动的）就起播 */
+      /* 预缓存轮到它时若仍在背景页（含 ENTER 未点，点开即是动的）就起播 */
       if (bgVideoView(curView)) playLockBgVideo();
-      else pauseLockBgVideo(); /* autoplay 属性可能已自启，人不在卡片页就按住 */
+      else pauseLockBgVideo(); /* autoplay 属性可能已自启，人不在背景页就按住 */
       done();
     });
   }
@@ -2350,7 +2558,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     });
     /* 背景视频排在关键音频之后、照片之前：poster 先垫底，
        轮到它才赋 src 加载（preload=none + 无 src，不抢首屏 Vienna），
-       加载完若还在卡片页就起播；reduced-motion / 省流量只留 poster 静帧 */
+       加载完若还在背景页就起播；reduced-motion / 省流量只留 poster 静帧 */
     queue.push(function (done) { loadLockBgVideo(done); });
     /* 31 张照片 + 海报/贴纸，排在音频之后（音频更怕迟到） */
     var imgUrls = [];
@@ -3039,7 +3247,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     hm('c0', 'play', 'p08');
     showIntro();
   }
-  /* 报幕：Joe 录音 + 黑屏星空像素车横穿，播完进片头；音频失败直接进片头不卡死 */
+  /* 报幕：Joe 录音 + 公路背景 + 液态玻璃里的猴子，播完进片头；音频失败直接进片头不卡死 */
   var voiceIntroEl = document.getElementById('voiceIntro');
   var introVoice = document.getElementById('introVoice');
   var voiceMonkey = document.getElementById('voiceMonkey');
@@ -3050,8 +3258,6 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     hardStopMusic(); /* 报幕全程 BGM 硬停，不靠淡出 */
     try { intro.pause(); intro.muted = true; intro.volume = 0; intro.setAttribute('muted', ''); try { intro.currentTime = 0; } catch (e2) {} } catch (e) {}
     var done = false, raf = null, timer = null, pendingFinishHidden = false;
-    var canvas = document.getElementById('voiceRoad');
-    var ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
     var startT = performance.now();
     var durMs = (isFinite(introVoice.duration) && introVoice.duration > 0) ? introVoice.duration * 1000 : 10560;
     function finish() {
@@ -3088,59 +3294,17 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       }
       finish();
     }
-    function R(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); }
-    function draw(now) {
+    function draw() {
       if (done) return;
       raf = requestAnimationFrame(draw);
-      /* 小视频自带 BGM：报幕期间绝不许它在后台播，迟到起播每帧掐停 */
+      /* 小视频自带 BGM：报幕期间绝不许它在后台播，迟到起播每帧掐停。
+         背景是全站公路视频（ready 页本就在播），这里只守这一件事 */
       if (!intro.paused) { try { intro.pause(); intro.muted = true; intro.volume = 0; } catch (e) {} }
-      if (!ctx) return;
-      var W = Math.max(80, Math.floor(window.innerWidth / 4));
-      var H = Math.max(60, Math.floor(window.innerHeight / 4));
-      if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; ctx.imageSmoothingEnabled = false; }
-      var t = (now - startT) / 1000;
-      var prog = Math.min(1, (now - startT) / durMs);
-      ctx.fillStyle = '#05070f'; ctx.fillRect(0, 0, W, H);
-      var seed = 42;
-      for (var i = 0; i < Math.floor(W / 3); i++) {
-        seed = (seed * 1103515245 + 12345) % 2147483648;
-        var sx = seed % W; seed = (seed * 1103515245 + 12345) % 2147483648;
-        var sy = seed % Math.floor(H * 0.62);
-        ctx.globalAlpha = 0.4 + 0.6 * Math.abs(Math.sin(t * 1.6 + i));
-        R(sx, sy, i % 9 === 0 ? 2 : 1, i % 9 === 0 ? 2 : 1, i % 5 === 0 ? '#ffe9a8' : '#ffffff');
-      }
-      ctx.globalAlpha = 1;
-      var mx = W - 24, my = 6;
-      R(mx, my, 5, 1, '#f7ecd8'); R(mx - 1, my + 1, 7, 3, '#f7ecd8'); R(mx, my + 4, 5, 1, '#f7ecd8');
-      var roadY = H - Math.max(18, Math.floor(H * 0.22));
-      R(0, roadY, W, H - roadY, '#141a28'); R(0, roadY, W, 1, '#3d4a68');
-      var dashOff = prog * W * 1.6;
-      for (var dx = -(dashOff % 16); dx < W; dx += 16) R(dx, roadY + 6, 7, 1, '#ffe9a8');
-      /* 像素车（复用锁定页画法，车头朝右） */
-      var x = -60 + prog * (W + 120), y = roadY - 20 + Math.round(Math.sin(t * 9) * 0.6);
-      var OUT = '#14100d', BODY = '#c94f38', BODY_D = '#a53e2c', GLASS = '#a9c8dd', CABIN = '#1d2436', SKIN = '#e8b48c', HAIR = '#23201e', JACKET = '#3a4a63';
-      ctx.globalAlpha = 0.24; ctx.fillStyle = '#ffe9a8';
-      ctx.beginPath(); ctx.moveTo(x + 53, y + 11); ctx.lineTo(x + 88, y + 6); ctx.lineTo(x + 88, y + 19); ctx.lineTo(x + 53, y + 14); ctx.closePath(); ctx.fill();
-      ctx.globalAlpha = 1;
-      R(x + 3, y + 9, 48, 7, BODY); R(x + 3, y + 14, 48, 2, BODY_D);
-      R(x + 50, y + 10, 3, 5, BODY); R(x + 51, y + 11, 2, 2, '#ffe9a8'); R(x + 2, y + 11, 1, 2, '#ff5a3c');
-      R(x + 11, y + 2, 27, 2, BODY); R(x + 10, y + 3, 3, 7, BODY); R(x + 37, y + 3, 2, 7, BODY);
-      R(x + 13, y + 4, 9, 5, GLASS); R(x + 22, y + 3, 2, 7, BODY); R(x + 24, y + 4, 13, 5, CABIN);
-      R(x + 29, y + 3, 5, 2, HAIR); R(x + 30, y + 5, 4, 3, SKIN); R(x + 31, y + 8, 3, 1, HAIR);
-      R(x + 30, y + 6, 5, 1, '#dfe7ee'); R(x + 28, y + 8, 7, 2, JACKET);
-      R(x + 24, y + 10, 2, 5, SKIN);
-      [x + 12, x + 43].forEach(function (cx) {
-        var cy = y + 16;
-        R(cx - 4, cy - 3, 8, 7, '#191919'); R(cx - 3, cy - 4, 6, 1, '#191919'); R(cx - 3, cy + 3, 6, 1, '#191919');
-        var ang = t * 7;
-        for (var s2 = 0; s2 < 3; s2++) { var a = ang + s2 * 2.094;
-          R(cx + Math.cos(a) * 2.4 - 0.5, cy + Math.sin(a) * 2.4 - 0.5, 1, 1, '#f7ecd8');
-          R(cx - Math.cos(a) * 2.4 - 0.5, cy - Math.sin(a) * 2.4 - 0.5, 1, 1, '#f7ecd8'); }
-        R(cx - 1, cy - 1, 2, 2, '#c9cfda');
-      });
     }
     voiceIntroEl.classList.remove('hidden');
     voiceIntroActive = true;
+    views.ready.classList.add('hidden'); /* 藏起身后 ready 卡，公路背景+猴子玻璃卡独占画面 */
+    playLockBgVideo(); /* 报幕页公路背景续播，不黑屏 */
     updateMuteVisibility();
     navPushSoon();
     /* 系统返回键中止报幕：停声停猴回 ready，不进 player */
@@ -3154,6 +3318,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       try { introVoice.pause(); introVoice.muted = true; introVoice.currentTime = 0; } catch (e) {}
       try { voiceMonkey.pause(); } catch (e) {}
       voiceIntroEl.classList.add('hidden');
+      if (curView === 'ready') views.ready.classList.remove('hidden');
       releaseHardStopMusic();
       setMusic(musicForView(curView));
       updateMuteVisibility();
@@ -3175,6 +3340,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       if (!voicePausedAt) return;
       startT += performance.now() - voicePausedAt;
       voicePausedAt = null;
+      playLockBgVideo(); /* 回前台公路背景一并续播 */
       timer = setTimeout(finishFromMedia, voiceRemainingMs);
       try { var mp2 = voiceMonkey.play(); if (mp2 && mp2.catch) mp2.catch(function () {}); } catch (e) {}
       introVoice.muted = false;
