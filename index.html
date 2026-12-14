@@ -1561,6 +1561,48 @@
   }
   /* 信纸半透后引言正红在灰玻璃上发荧光，同取中间红 */
   .letter-popup .letter-quote { color: #cb3c2c; }
+
+  /* ===== 液态玻璃卡顿优化（2026-12-14 Joe：看完视频几个玻璃弹窗有卡顿）=====
+     根源：弹窗玻璃 blur18 之内每个按钮又叠一层 blur10 嵌套 backdrop，
+     且全屏星空闪烁动画在玻璃身后逼 backdrop 逐帧重算，首开还要现栅格。
+     对策：去嵌套、弹窗/主片期停闪烁、内动画自成层、淡入缩短、
+     主片期空闲预热弹窗玻璃、触摸设备 blur 降一档（桌面保持原档）。 */
+  /* 1) 玻璃内按钮去嵌套 backdrop：次按钮底已是近实色渐变、主按钮红 .8，
+        内层 blur10 视觉贡献≈0，却让每个按钮单独重算一遍模糊 */
+  .card .px-btn, .popup .px-btn, .popup .egg-mark, #cover #toAsk {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  /* 2) 弹窗打开 / 主片播放期暂停星空闪烁：全屏 opacity 动画层在玻璃身后
+        会使 backdrop-filter 每帧失效重算；暂停后背景静帧，玻璃可缓存 */
+  body.ov-open .star-sparkles, body.in-player .star-sparkles { animation-play-state: paused; }
+  /* 3) 弹窗内小动画（贴纸摇晃/蛋糕跳/彩蛋脉冲/波形）自成合成层，
+        不拖玻璃父层逐帧重绘 */
+  .overlay .sticker-img, .popup .cake, .popup .egg-mark, .wave .bar { will-change: transform; }
+  /* 4) 遮罩淡入 .3s→.18s：opacity 动画期间 backdrop 每帧重栅格，少算几帧 */
+  .overlay { transition: opacity .18s ease, visibility .18s ease; }
+  /* 5) 预热态（JS 主片期空闲逐个套用）：近零透明度真渲染一遍弹窗玻璃，
+        把首开的着色器编译/图层分配/栅格提前做掉；不可见、不可点 */
+  .overlay.glass-prewarm {
+    opacity: .01 !important; visibility: visible !important;
+    pointer-events: none !important; transition: none !important;
+  }
+  /* 6) 触摸设备 blur 降一档（卡片/弹窗 18→14、信纸 24→18、主题牌/地图 14→11），
+        15% 透感与发光边不变；桌面鼠标设备保持原档不降 */
+  @media (hover: none) and (pointer: coarse) {
+    .card, .popup, .voice-glass, #player:not(.film-mode) .player-wrap {
+      -webkit-backdrop-filter: blur(14px) saturate(1.45) brightness(1.06);
+      backdrop-filter: blur(14px) saturate(1.45) brightness(1.06);
+    }
+    .popup.letter-popup {
+      -webkit-backdrop-filter: blur(18px) saturate(1.3) brightness(1.06);
+      backdrop-filter: blur(18px) saturate(1.3) brightness(1.06);
+    }
+    .cover-title, #cover .cover-title, .gal-map {
+      -webkit-backdrop-filter: blur(11px) saturate(1.4) brightness(1.04);
+      backdrop-filter: blur(11px) saturate(1.4) brightness(1.04);
+    }
+  }
 </style>
 </head>
 <body>
@@ -2825,6 +2867,9 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   /* 静音按钮只在它真能管住声音时出现：有背景乐的普通视图 + 生日歌响着的
      ov1/ov2/ov3；其余弹窗/贺信/报幕/播放/展览隐藏，免得点了没反应以为按钮坏了 */
   function updateMuteVisibility() {
+    /* 玻璃性能：弹窗/主片状态同步到 body，CSS 据此暂停星空闪烁（见样式表末尾） */
+    document.body.classList.toggle('ov-open', !!curOv);
+    document.body.classList.toggle('in-player', curView === 'player');
     var gm = document.getElementById('globalMute');
     if (!gm) return;
     var bdayOv = curOv === 'ov1' || curOv === 'ov2' || curOv === 'ov3' || curOv === 'ov8'; /* ov8 时 BGM 还在响，静音键须可用 */
@@ -3137,6 +3182,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     settleOv();
     [ov1, ov2, ov3, ov4, ov5, ov6, ov7, ov8, ov9, ovLetter, ovMaopian].forEach(function (o) { o.classList.add('hidden'); });
     ov.classList.remove('hidden');
+    ov.classList.remove('glass-prewarm'); /* 若正被预热，真打开时摘掉近零透明度 */
     curOv = ov.id; curOvTime = Date.now();
     if (!restoring) hm('c0', 'e20', curOv);
     setStage(ovStage(ov.id), !restoring);
@@ -3160,9 +3206,43 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     navPushSoon();
   }
 
+  /* 液态玻璃预热（2026-12-14）：进 player 后主片有 78 秒跑道，空闲时逐个把
+     片尾弹窗链（ov1–ov7/贺信/ov9）以近零透明度真渲染两帧，首开不再现算
+     backdrop 着色器/图层/栅格。一次一个、走 idle，不抢主片解码；
+     弹窗已打开或切后台就停，不在真弹窗上叠预热层。只做一轮。 */
+  var glassPrewarmDone = false;
+  function scheduleGlassPrewarm() {
+    if (glassPrewarmDone) return;
+    glassPrewarmDone = true;
+    var list = [ov1, ov2, ov3, ov4, ov5, ov6, ov7, ovLetter, ov9];
+    var i = 0;
+    function step() {
+      if (i >= list.length || curOv || document.hidden) return;
+      var ov = list[i++];
+      if (!ov || !ov.classList.contains('hidden')) { step(); return; }
+      ov.classList.add('glass-prewarm');
+      ov.classList.remove('hidden');
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          /* 竞态守卫：预热中途真弹窗已打开（快进片尾），不许把真弹窗藏回去 */
+          if (curOv !== ov.id) ov.classList.add('hidden');
+          ov.classList.remove('glass-prewarm');
+          if ('requestIdleCallback' in window) requestIdleCallback(step, { timeout: 600 });
+          else setTimeout(step, 120);
+        });
+      });
+    }
+    /* 等片头/主片先稳住再开始，不跟起播抢帧 */
+    setTimeout(function () {
+      if ('requestIdleCallback' in window) requestIdleCallback(step, { timeout: 2000 });
+      else step();
+    }, 2500);
+  }
+
   function show(name) {
     if (name === 'cover') preloadLetterAudio(); /* 进菜单即预加载贺信清唱 */
     if (name === 'gallery') preloadEgg28Audio(); /* 进相册即预加载 2/28 号彩蛋语音 */
+    if (name === 'player') scheduleGlassPrewarm(); /* 主片期空闲预热片尾弹窗玻璃 */
     settleView();
     if (curOv === 'ovMaopian') { stopMaopianVideo(); ovMaopian.classList.add('hidden'); settleOv(); curOv = null; }
     if (curView === 'player' && name !== 'player') {
