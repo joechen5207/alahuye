@@ -14,6 +14,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/sticker.png">
 <link rel="preload" href="assets/fonts/zcool-kuaile.woff2?v=3" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/intro_voice.m4a" as="audio" type="audio/mp4">
 <link rel="preload" href="assets/fonts/noto-serif-sc-letter-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/noto-serif-sc-letter-bold.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -3531,7 +3532,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     preloadAllStarted = true;
     /* 小视频排最前：它在视频路径最先播、文件又小，必须整段预缓冲完，
        不能排在 9 个音频后面跟主片预下载抢带宽（画面卡住的主因之一） */
-    var mediaIds = ['intro', 'introVoice', 'egg28Audio', 'egg2PhotoAudio', 'eggAudio', 'egg2Audio', 'egg3Audio',
+    var mediaIds = ['introVoice', 'intro', 'egg28Audio', 'egg2PhotoAudio', 'eggAudio', 'egg2Audio', 'egg3Audio',
       'galleryBgm', 'letterAudio', 'bgm', 'voiceMonkey'];
     var queue = mediaIds.map(function (id) {
       return function (done) { preloadMediaEl(document.getElementById(id), done); };
@@ -3660,6 +3661,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   function show(name) {
     if (name === 'cover') preloadLetterAudio(); /* 进菜单即预加载贺信清唱 */
     if (name === 'gallery') preloadEgg28Audio(); /* 进相册即预加载 2/28 号彩蛋语音 */
+    if ((name === 'ask' || name === 'ready') && window.__primeVoiceIntro) window.__primeVoiceIntro(); /* 进耳机问答即静音预解码报幕声，点开始吧不迟到 */
     if (name === 'cover' || name === 'gallery' || name === 'player') scheduleGlassPrewarm(); /* 进菜单即空闲预热全部弹窗玻璃，不等主片 */
     settleView();
     if (curOv === 'ovMaopian') { stopMaopianVideo(); ovMaopian.classList.add('hidden'); settleOv(); curOv = null; }
@@ -4289,6 +4291,25 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   var voiceIntroActive = false;
   /* 报幕已结束却迟到起播（微信缓冲竞态）立即掐掉，防叠进小视频 */
   introVoice.addEventListener('playing', function () { if (!voiceIntroActive) { try { introVoice.pause(); } catch (e) {} } });
+  /* 报幕声预解码（Joe 2026-12-14：语音总慢半拍）：iOS/微信里 audio 首次 play()
+     要现解码，preload 只下文件不解码。进 ask/ready 时静音 play 一下再 pause 归零，
+     解码管线热好，点「开始吧」真正起播不再迟到。只做一次，报幕中不打扰。 */
+  var voicePrimed = false;
+  window.__primeVoiceIntro = function () {
+    if (voicePrimed || voiceIntroActive) return;
+    voicePrimed = true;
+    try {
+      introVoice.muted = true; introVoice.volume = 0;
+      var pp = introVoice.play();
+      var settle = function () {
+        if (voiceIntroActive) return; /* 已真起播，别掐 */
+        try { introVoice.pause(); if (introVoice.currentTime > 0.05) introVoice.currentTime = 0; } catch (e) {}
+        introVoice.volume = 1; /* muted 留 true，playVoiceIntro 起播前会解 */
+      };
+      if (pp && pp.then) pp.then(settle).catch(function () { voicePrimed = false; introVoice.volume = 1; });
+      else settle();
+    } catch (e) { voicePrimed = false; }
+  };
   function playVoiceIntro() {
     hardStopMusic(); /* 报幕全程 BGM 硬停，不靠淡出 */
     try { intro.pause(); intro.muted = true; intro.volume = 0; intro.setAttribute('muted', ''); try { intro.currentTime = 0; } catch (e2) {} } catch (e) {}
@@ -4389,7 +4410,8 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     introVoice.muted = false;
     introVoice.onended = finishFromMedia;
     introVoice.onerror = finishFromMedia;
-    try { introVoice.currentTime = 0; } catch (e) {}
+    if (introVoice.currentTime > 0.05) { try { introVoice.currentTime = 0; } catch (e) {} } /* 已在 0 不 seek，iOS seek 会重缓冲迟到 */
+    introVoice.volume = 1;
     var p = introVoice.play();
     if (p && p.catch) p.catch(onVoicePlayReject);
     raf = requestAnimationFrame(draw);
