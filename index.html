@@ -1634,6 +1634,51 @@
   /* ENTER 在场时身后视图同样常驻预渲染（.01 残影在入口层下不可见），
      点 ENTER 后锁卡第一帧即模糊好，不再现算 */
   body:has(#entryGate:not(.gone)) .view { opacity: .01; }
+  /* 漏字修（2026-12-14 Joe 真机截图：A NOTE 页后面透出其他界面的字）：
+     .01 单层看不见，但近 20 层常驻叠加，大号白字/红底按钮/玻璃边框
+     累积后清晰可辨（HIS SHOTS、毛片标题、锁卡文案全漏在背景里）。
+     opacity 不能再降——.01 是真机已验证能触发 backdrop 栅格的值，
+     降到更低可能被浏览器当不可见跳过栅格，第一帧模糊就没了。
+     改法：隐藏层只留玻璃的 backdrop-filter 继续算，内容全部遮掉——
+     文字/底色/边框/阴影/伪元素全透明，图片/视频/画布 opacity 0。
+     玻璃容器本身也是后代，底色边框一并透明，但 backdrop-filter
+     不受影响（元素底色透明时模糊照样算），切换瞬间内容恢复、
+     玻璃已是模糊好的。ENTER 身后的视图同理遮罩。 */
+  .view.hidden, .overlay.hidden, #voiceIntro.hidden,
+  body:has(#entryGate:not(.gone)) .view,
+  .view.hidden *, .overlay.hidden *, #voiceIntro.hidden *,
+  body:has(#entryGate:not(.gone)) .view * {
+    color: transparent !important;
+    -webkit-text-fill-color: transparent !important;
+    text-shadow: none !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    outline-color: transparent !important;
+  }
+  .view.hidden *::before, .view.hidden *::after,
+  .overlay.hidden *::before, .overlay.hidden *::after,
+  #voiceIntro.hidden *::before, #voiceIntro.hidden *::after,
+  body:has(#entryGate:not(.gone)) .view *::before,
+  body:has(#entryGate:not(.gone)) .view *::after {
+    color: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+  .view.hidden img, .view.hidden video, .view.hidden canvas,
+  .view.hidden svg, .view.hidden iframe,
+  .overlay.hidden img, .overlay.hidden video, .overlay.hidden canvas,
+  .overlay.hidden svg, .overlay.hidden iframe,
+  #voiceIntro.hidden img, #voiceIntro.hidden video,
+  body:has(#entryGate:not(.gone)) .view img,
+  body:has(#entryGate:not(.gone)) .view video,
+  body:has(#entryGate:not(.gone)) .view canvas,
+  body:has(#entryGate:not(.gone)) .view svg {
+    opacity: 0 !important;
+  }
   /* 密码错误抖动保留（原与霜面熔化同块，熔化已随常驻预渲染撤掉） */
   .view:not(.hidden) .card.shake { animation: shake .35s ease; }
 </style>
