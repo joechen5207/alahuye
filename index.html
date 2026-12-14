@@ -673,7 +673,7 @@
 
   /* 入口陷阱页（2026-12-14 液态玻璃化）：透明层透出身后公路雪山背景视频+蒙版，
      只压一层轻暗角；星空保留在公路之上。点后音乐解锁并露出锁定页 */
-  #entryGate { position: fixed; inset: 0; z-index: 999; display: flex; align-items: center; justify-content: center;
+  #entryGate { position: fixed; inset: 0; z-index: 999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(28px, 6vh, 52px);
     background: radial-gradient(90% 70% at 50% 42%, rgba(10,14,24,.08), rgba(10,14,24,.40) 100%);
     cursor: pointer; -webkit-tap-highlight-color: transparent; }
   /* 入口层在场时把星空画布抬到公路视频之上（pointer-events:none，不挡点击），ENTER 消失后自动回落 */
@@ -684,6 +684,24 @@
      不用 visibility，免得过渡时序在微信内核里卡住不露出） */
   body:has(#entryGate:not(.gone)) .view { opacity: 0; }
   body:has(#entryGate:not(.gone)) #globalMute { visibility: hidden; }
+  /* UNTIL 0118 礼物名 A：ENTER 上方片名（游戏标题屏）+ B：主菜单主题字上方小标（Joe 2026-12-14 选 A+B，B 处删重复 01.18） */
+  .entry-title { text-align: center; pointer-events: none; }
+  .entry-title .until-name {
+    font-family: "Press Start 2P", monospace;
+    font-size: clamp(22px, 7vw, 44px); letter-spacing: .12em; color: #fff; white-space: nowrap;
+    text-shadow: 0 0 2px #fff, 0 0 8px rgba(255,255,255,.9),
+      0 0 18px rgba(255,217,160,.85), 0 0 34px rgba(255,154,60,.7),
+      0 0 56px rgba(255,80,40,.5), 3px 3px 0 rgba(0,0,0,.45);
+  }
+  .entry-title .until-rule { width: 72px; height: 4px; margin: 18px auto 0; background: #e2553f;
+    box-shadow: 0 0 14px rgba(226,85,63,.85); }
+  .cover-eyebrow { display: flex; align-items: center; justify-content: center; gap: 14px;
+    margin: 0 0 14px; font-family: "Press Start 2P", monospace;
+    font-size: clamp(12px, 3.4vw, 16px); letter-spacing: .18em; color: #ffe9a8; white-space: nowrap;
+    text-shadow: 0 0 10px rgba(255,217,160,.55), 0 1px 4px rgba(0,0,0,.7); }
+  .cover-eyebrow::before, .cover-eyebrow::after { content: ""; width: 34px; height: 3px;
+    background: #e2553f; box-shadow: 0 0 10px rgba(226,85,63,.8); }
+  @media (max-height: 700px) { .cover-eyebrow { margin-bottom: 10px; } }
   /* ENTER：红玻璃胶囊（同卡片主按钮红玻璃，加大一档压阵）+ 游戏感：像素字多层光晕呼吸、按钮扫光 */
   #entryGate .entry-btn {
     position: relative; overflow: hidden; isolation: isolate;
@@ -1605,7 +1623,7 @@
 })();
 </script>
 <button id="globalMute" aria-label="音乐开关" title="音乐">♪</button>
-  <div id="entryGate"><button class="px-btn primary entry-btn" type="button"><span class="entry-label">ENTER</span></button></div>
+  <div id="entryGate"><div class="entry-title" aria-hidden="true"><div class="until-name">UNTIL 0118</div><div class="until-rule"></div></div><button class="px-btn primary entry-btn" type="button"><span class="entry-label">ENTER</span></button></div>
 
   <!-- 全站公路雪山背景（body 层固定，卡片页/相册页/报幕页/片头播放、主片暂停） -->
   <video id="lockBgVideo" class="lock-bg-video" data-src="assets/bg_road.mp4?v=2" poster="assets/bg_road_poster.jpg?v=2" muted autoplay loop playsinline webkit-playsinline x5-playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
@@ -1689,8 +1707,8 @@
       <rect x="16" y="2" width="4" height="4" fill="#ffe9a8"/>
     </svg>
     <div class="card">
+      <div class="cover-eyebrow">UNTIL 0118</div>
       <div class="cover-title"><span>愿岁并谢</span><span>与长友兮</span></div>
-      <div class="date">01.18</div>
       <div class="lines">
         <p>贵的<br>你又不收，</p>
         <p>便宜的<br>你也看不上，</p>
