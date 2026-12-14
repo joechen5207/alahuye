@@ -2457,7 +2457,8 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
 
   /* ===== 全站音乐管理器：单通道交叉淡化，任何时刻最多一首背景乐在响 =====
      音乐线：锁定页 Vienna(lock_bgm) → 密码门/A NOTE/主菜单 This Is the Age(bgm)
-     → 摄影展口哨(gallery_bgm) → 视频/彩蛋/贺信无背景乐（原声/语音/清唱独占）
+     → 摄影展口哨(gallery_bgm)；妄揣圣意过渡页延续来路 BGM（菜单曲/口哨），
+     点了「开始吧」才停 → 视频/彩蛋/贺信无背景乐（原声/语音/清唱独占）
      → 结尾蛋糕生日歌合成。语音/清唱 duck 避让；
      静音开关（锁定页喇叭）全局一致；切后台暂停、回前台恢复。
      三轨普通元素直放，增益烘进音频文件（lock/age 原 0.40=-7.96dB 已烘，
@@ -2583,7 +2584,11 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (name === 'gate' || name === 'consent') return 'age';
     if (name === 'cover') return (typeof coverDone !== 'undefined' && coverDone) ? null : 'age';
     if (name === 'gallery') return 'gallery';
-    return null; /* ask/ready/player 无背景乐 */
+    /* 妄揣圣意过渡页（耳机问答/START）不掐 BGM：直达延续菜单曲、
+       相册来延续口哨，点了「嗯，开始吧」进报幕/player 时才停（2026-12-14 Joe） */
+    if (name === 'ask' || name === 'ready')
+      return (typeof filmSource !== 'undefined' && filmSource === 'gallery') ? 'gallery' : 'age';
+    return null; /* player 无背景乐 */
   }
   /* 兼容旧调用点：startBgm=进相册口哨，stopBgm=停背景乐，duckBgm=语音避让 */
   function startBgm() { setMusic('gallery'); }
@@ -2796,7 +2801,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   function updateMuteVisibility() {
     var gm = document.getElementById('globalMute');
     if (!gm) return;
-    var bdayOv = curOv === 'ov1' || curOv === 'ov2' || curOv === 'ov3';
+    var bdayOv = curOv === 'ov1' || curOv === 'ov2' || curOv === 'ov3' || curOv === 'ov8'; /* ov8 时 BGM 还在响，静音键须可用 */
     var hide = curView === 'player' || curView === 'gallery' || (!!curOv && !bdayOv) ||
       (typeof voiceIntroActive !== 'undefined' && voiceIntroActive);
     gm.style.display = hide ? 'none' : 'flex';
@@ -3109,7 +3114,9 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     curOv = ov.id; curOvTime = Date.now();
     if (!restoring) hm('c0', 'e20', curOv);
     setStage(ovStage(ov.id), !restoring);
-    setMusic(null); /* 弹窗阶段（彩蛋/贺信/结尾）无背景乐 */
+    /* 弹窗阶段（彩蛋/贺信/结尾）无背景乐；唯 ov8（没戴耳机提示）还在
+       妄揣圣意过渡里，BGM 延续到点了「开始吧」再停 */
+    setMusic(ov.id === 'ov8' ? musicForView(curView) : null);
     updateMuteVisibility();
     saveProgress();
     navPushSoon();
@@ -3738,9 +3745,9 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
 
   document.getElementById('toAsk').addEventListener('click', function () { hm('c0', 'to_film', 'cover'); setAskSource('direct'); show('ask'); });
   var headsetYes = false;
-  document.getElementById('yesHead').addEventListener('click', function () { hm('c0', 'headset_yes', 'ask'); headsetYes = true; stopBgm(); show('ready'); });
-  document.getElementById('noHead').addEventListener('click', function () { hm('c0', 'headset_no', 'ask'); headsetYes = false; stopBgm(); showOv(ov8); });
-  document.getElementById('ov8Ok').addEventListener('click', function () { hm('c0', 'ov8_continue', 'ov8'); headsetYes = false; stopBgm(); hideAllOv(); show('ready'); });
+  document.getElementById('yesHead').addEventListener('click', function () { hm('c0', 'headset_yes', 'ask'); headsetYes = true; show('ready') /* BGM 延续，开始吧再停 */; });
+  document.getElementById('noHead').addEventListener('click', function () { hm('c0', 'headset_no', 'ask'); headsetYes = false; showOv(ov8) /* BGM 延续，开始吧再停 */; });
+  document.getElementById('ov8Ok').addEventListener('click', function () { hm('c0', 'ov8_continue', 'ov8'); headsetYes = false; hideAllOv(); show('ready') /* BGM 延续，开始吧再停 */; });
   function startPlayer() {
     releaseHardStopMusic();
     /* 进 player 前硬停报幕/彩蛋/BGM，不等淡出，防迟到播放叠进微信小视频（2026-12-13） */
@@ -4054,7 +4061,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     startBgm();
   });
   document.getElementById('galBack').addEventListener('click', function () { hm('c0', 'gallery_back', 'gallery'); leaveGallery(); });
-  document.getElementById('galToFilm').addEventListener('click', function () { hm('c0', 'gallery_tofilm', 'gallery'); if (eggAudio) { eggAudio.pause(); eggAudio.currentTime = 0; } stopEgg28(); setEggPlaying(false); duckBgm(false); fireGalleryComplete(); stopBgm(); setAskSource('gallery'); show('ask'); });
+  document.getElementById('galToFilm').addEventListener('click', function () { hm('c0', 'gallery_tofilm', 'gallery'); if (eggAudio) { eggAudio.pause(); eggAudio.currentTime = 0; } stopEgg28(); setEggPlaying(false); duckBgm(false); fireGalleryComplete(); setAskSource('gallery'); show('ask') /* 口哨延续，开始吧再停 */; });
   document.getElementById('galToCover').addEventListener('click', function () { hm('c0', 'gallery_tocover', 'gallery'); leaveGallery(); });
 
   var eggAudio = document.getElementById('eggAudio');
