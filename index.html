@@ -936,7 +936,7 @@
   .gal-strip i::before, .gal-strip i::after { content: ""; position: absolute; left: 2px; right: 2px; height: 3px; background: #070a16; }
   .gal-strip i::before { top: 2px; } .gal-strip i::after { bottom: 2px; }
   .gal-strip i.cur { background: #e2553f; } .gal-strip i.done { background: #8a7a5a; }
-  .gal-grid-all { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+  .gal-grid-all { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
   .gal-grid-all figure { margin: 0; position: relative; cursor: pointer; }
   .gal-grid-all img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
   .gal-grid-all figcaption { position: absolute; top: 3px; left: 5px; font-family: "Press Start 2P", monospace; font-size: 8px;
@@ -1864,6 +1864,91 @@
     #ov5Encore.fx-on .encore-sub { animation: none; }
     #ov5 .egg-title span { color: #ffe9a8; }
   }
+
+  /* ===== Dot 意见（2026-12-14）：照片页背景压暗一档 =====
+     地图页保留公路雪山氛围；进章节/查看全部/第32章后，车尾灯与雪山
+     还在照片身后抢戏，蒙版上再叠一层深色，照片成为唯一主角。
+     galShowOnly 同步 body.gal-photo；离开展厅由 :has(#gallery:not(.hidden))
+     自动失效，回地图即恢复。 */
+  .lock-bg-mask::after {
+    content: ""; position: absolute; inset: 0;
+    background: #05070f; opacity: 0;
+    transition: opacity .45s ease;
+  }
+  body.gal-photo:has(#gallery:not(.hidden)) .lock-bg-mask::after { opacity: .52; }
+  @media (prefers-reduced-motion: reduce) {
+    .lock-bg-mask::after { transition: none; }
+  }
+
+  /* ===== Dot 意见（2026-12-14）：按钮层级统一 + 触区 44 + 单图关闭键 + 刮卡提亮 =====
+     三档：推进=红玻璃（.primary，含展厅出口）、次选=奶油浅玻璃深字
+     （全站 .px-btn 非 primary，不再卡内奶油/卡外白玻璃两套）、
+     小圆钮=返回/静音/彩蛋!/灯箱翻页与关闭。信纸内按钮不改（Joe 已否
+     信纸改动），毛片按钮在奶油刮卡上保持红底硬边。 */
+  .px-btn { min-height: 44px; min-width: 44px; }
+  .px-btn.primary {
+    background: linear-gradient(135deg, rgba(238,106,84,.92), rgba(203,60,44,.88));
+    color: #fff; border-color: rgba(255,255,255,.55);
+  }
+  .px-btn:not(.primary):not(#maopianBtn) {
+    background: linear-gradient(135deg, rgba(255,255,255,.88), rgba(247,236,216,.76));
+    color: #2b2620;
+    border: 1px solid rgba(43,38,32,.30);
+    text-shadow: none;
+    box-shadow: 0 10px 26px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.9),
+      inset 0 -1px 0 rgba(43,38,32,.10);
+  }
+  /* 信纸内次按钮保持原样（浅底深字 tint，不套奶油档） */
+  .letter-popup .px-btn:not(.primary) {
+    background: rgba(43,38,32,.08); color: #2b2620;
+    border-color: rgba(43,38,32,.35);
+    box-shadow: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .px-btn:not(.primary):not(#maopianBtn):not(:disabled):hover {
+      background: linear-gradient(135deg, rgba(255,255,255,.97), rgba(247,236,216,.90));
+      color: #2b2620; border-color: rgba(43,38,32,.50);
+    }
+    .letter-popup .px-btn:not(.primary):not(:disabled):hover {
+      background: rgba(43,38,32,.14); color: #2b2620;
+    }
+  }
+  /* 小圆钮统一 44 触区 */
+  .back, #globalMute, .lock-bgm-btn, .egg-mark, .lb-nav, .lb-close {
+    width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+    border-radius: 50%;
+  }
+  .lb-close {
+    position: fixed; z-index: 33;
+    top: calc(16px + env(safe-area-inset-top));
+    left: calc(16px + env(safe-area-inset-left));
+    background: rgba(255,255,255,.18); color: #fff;
+    border: 1px solid rgba(255,255,255,.55);
+    box-shadow: 0 10px 24px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.7);
+    -webkit-backdrop-filter: blur(10px) saturate(1.4);
+    backdrop-filter: blur(10px) saturate(1.4);
+    font-size: 24px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .lb-close:not(:disabled):hover { background: rgba(226,85,63,.85); }
+  }
+  .lb-close:not(:disabled):active { transform: scale(.94); }
+  /* 其余小触区补到 44：主片控件/进度、零点提醒、地图图钉、兜底入口、毛片按钮 */
+  .film-ctl-btn { width: 44px; height: 44px; }
+  .film-progress { height: 44px; }
+  .lock-cal-btn, #lockGate .lock-cal-btn { min-height: 44px; }
+  .gal-pin { min-width: 44px; min-height: 44px; }
+  .film-skip { min-height: 44px; padding: 10px 16px; }
+  #maopianBtn { min-height: 44px; }
+  /* 刮刮卡提亮：涂层银灰已提亮（JS 渐变），卡身加一层暖光晕，
+     在深色完成页上更跳、更像一张等着刮的卡 */
+  .maopian-card {
+    background: #fdf6e3;
+    box-shadow: 5px 5px 0 rgba(17,21,31,.85), 0 0 22px rgba(255,233,168,.45),
+      0 0 46px rgba(226,85,63,.28);
+  }
+  .maopian-scratch { border-color: #aeb9c6; background: #fdf6e3; }
 </style>
 </head>
 <body>
@@ -2283,8 +2368,8 @@
       <img loading="lazy" src="assets/gal1.jpg" alt=""><img loading="lazy" src="assets/gal2.jpg" alt=""><img loading="lazy" src="assets/gal3.jpg" alt=""><img loading="lazy" src="assets/gal4.jpg" alt=""><img loading="lazy" src="assets/gal5.jpg" alt=""><img loading="lazy" src="assets/gal6.jpg" alt=""><img loading="lazy" src="assets/gal7.jpg" alt=""><img loading="lazy" src="assets/gal8.jpg" alt=""><img loading="lazy" src="assets/gal9.jpg" alt=""><img loading="lazy" src="assets/gal10.jpg" alt=""><img loading="lazy" src="assets/gal11.jpg" alt=""><img loading="lazy" src="assets/gal12.jpg" alt=""><img loading="lazy" src="assets/gal13.jpg" alt=""><img loading="lazy" src="assets/gal14.jpg" alt=""><img loading="lazy" src="assets/gal15.jpg" alt=""><img loading="lazy" src="assets/gal16.jpg" alt=""><img loading="lazy" src="assets/gal17.jpg" alt=""><img loading="lazy" src="assets/gal18.jpg" alt=""><img loading="lazy" src="assets/gal19.jpg" alt=""><img loading="lazy" src="assets/gal20.jpg" alt=""><img loading="lazy" src="assets/gal21.jpg" alt=""><img loading="lazy" src="assets/gal22.jpg" alt=""><img loading="lazy" src="assets/gal23.jpg" alt=""><img loading="lazy" src="assets/gal24.jpg" alt=""><img loading="lazy" src="assets/gal25.jpg" alt=""><img loading="lazy" src="assets/gal26.jpg" alt=""><img loading="lazy" src="assets/gal27.jpg" alt=""><img loading="lazy" src="assets/gal28.jpg" alt=""><img loading="lazy" src="assets/gal29.jpg" alt=""><img loading="lazy" src="assets/gal30.jpg" alt=""><img loading="lazy" src="assets/gal31.jpg" alt="">
     </div>
     <div class="sub gal-note">在 Fotografiska 办展<br>只能您自己努力了，<br>小陈就这个能力了</div>
-    <button id="galToFilm" class="px-btn center gal-back">看完了，<br>去下个展厅吧 ▸</button>
-    <button id="galToCover" class="px-btn center gal-back" style="display:none">逛完啦，<br>继续 ▸</button>
+    <button id="galToFilm" class="px-btn center gal-back primary">看完了，<br>去下个展厅吧 ▸</button>
+    <button id="galToCover" class="px-btn center gal-back primary" style="display:none">逛完啦，<br>继续 ▸</button>
   </section>
   <div id="lightbox" class="hidden">
     <img loading="lazy" id="lightboxImg" alt="大图">
@@ -2294,6 +2379,7 @@
     </div>
     <div class="lb-count">1 / 32</div>
     <div id="eggWrapLb" class="egg-wrap--lb"><span class="egg-hint">👉</span><button id="eggBtnLb" class="egg-mark" aria-label="彩蛋">!</button></div>
+    <button class="lb-close" id="lbClose" aria-label="关闭">×</button>
     <button class="lb-nav prev" id="lbPrev" aria-label="上一张">‹</button>
     <button class="lb-nav next" id="lbNext" aria-label="下一张">›</button>
   </div>
@@ -3957,7 +4043,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     /* 纯灰刮刮乐涂层（Joe 2026-12-14：像素格不像刮刮乐，纯灰才像）：
        银灰微渐变模拟刮涂层金属感，不加棋盘/星点/虚线 */
     var grad = ctx.createLinearGradient(0, 0, r.width, r.height);
-    grad.addColorStop(0, '#c2c9d2'); grad.addColorStop(.5, '#b4bcc6'); grad.addColorStop(1, '#a7aeb9');
+    grad.addColorStop(0, '#e2e8f0'); grad.addColorStop(.5, '#d2dae4'); grad.addColorStop(1, '#bfc9d6');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, r.width, r.height);
     ctx.font = '14px "ZCOOL KuaiLe", "PingFang SC", sans-serif';
@@ -5048,6 +5134,8 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
 
   function galShowOnly(el) {
     [galHome, galChapter, galAll, gal32].forEach(function (v) { v.style.display = (v === el) ? '' : 'none'; });
+    /* 照片页（非地图）背景压暗一档，见文末 CSS */
+    document.body.classList.toggle('gal-photo', el !== galHome);
     syncEggHead(el);
     /* 滚动重置：#gallery 是滚动容器，不重置会带着上一子页/上一轮的 scrollTop
        进地图/全部/章节，一进来就停在半截甚至底部出口按钮处 */
@@ -5184,6 +5272,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (galTrack) galTrack.scrollLeft = 0;
   }
 
+  document.getElementById('lbClose').addEventListener('click', function (e) { e.stopPropagation(); closeLB(); });
   document.getElementById('lbPrev').addEventListener('click', function (e) { e.stopPropagation(); navLB(-1); });
   document.getElementById('lbNext').addEventListener('click', function (e) { e.stopPropagation(); navLB(1); });
 
