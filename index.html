@@ -1681,6 +1681,60 @@
   }
   /* 密码错误抖动保留（原与霜面熔化同块，熔化已随常驻预渲染撤掉） */
   .view:not(.hidden) .card.shake { animation: shake .35s ease; }
+
+  /* ===== 液态玻璃边框呼吸发光恢复（2026-12-14 Joe：边框发光没了，
+     要有呼吸感的那种）=====
+     根源：玻璃边从来只有静态 box-shadow、没有呼吸动画；且辉光被
+     收紧两次——C 强发光 30px/.55+72px/.34 → Joe 嫌范围大收紧一半
+     15/.55+36/.34 → Dot 意见又减半 8/.35+18/.18，静态弱光在公路
+     背景上几乎看不见。常驻遮罩只作用于 .hidden 层，不是元凶。
+     改法：可见玻璃容器加呼吸动画，辉光在现值（谷）与收紧一次后
+     的值（峰）之间 3.2s 缓慢涨落，边框白度同步呼吸；峰值不回到
+     最初 30/72 的大范围（Joe 嫌过太大）。只动画可见层，隐藏常驻
+     层不跑动画、不吃 GPU；抖动动画特异性更高，抖完自动恢复呼吸。 */
+  .view:not(.hidden) .card,
+  .overlay:not(.hidden) .popup,
+  #voiceIntro:not(.hidden) .voice-glass,
+  .view:not(.hidden) #player:not(.film-mode) .player-wrap,
+  .view:not(.hidden) .gal-map,
+  .view:not(.hidden) #cover .cover-title {
+    animation: glassBreathe 3.2s ease-in-out infinite alternate;
+  }
+  @keyframes glassBreathe {
+    from {
+      border-color: rgba(255,255,255,.22);
+      box-shadow:
+        0 24px 60px rgba(0,0,0,.35),
+        0 0 0 1px rgba(255,255,255,.32),
+        0 0 8px rgba(255,255,255,.35),
+        0 0 18px rgba(255,255,255,.18),
+        inset 0 0 28px rgba(255,255,255,.22),
+        inset 0 1px 0 rgba(255,255,255,.65),
+        inset 0 -1px 0 rgba(255,255,255,.16),
+        inset 1px 0 0 rgba(255,255,255,.20),
+        inset -1px 0 0 rgba(255,255,255,.10);
+    }
+    to {
+      border-color: rgba(255,255,255,.48);
+      box-shadow:
+        0 24px 60px rgba(0,0,0,.35),
+        0 0 0 1px rgba(255,255,255,.55),
+        0 0 18px rgba(255,255,255,.72),
+        0 0 44px rgba(255,255,255,.45),
+        inset 0 0 34px rgba(255,255,255,.34),
+        inset 0 1px 0 rgba(255,255,255,.85),
+        inset 0 -1px 0 rgba(255,255,255,.28),
+        inset 1px 0 0 rgba(255,255,255,.34),
+        inset -1px 0 0 rgba(255,255,255,.18);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .view:not(.hidden) .card, .overlay:not(.hidden) .popup,
+    #voiceIntro:not(.hidden) .voice-glass,
+    .view:not(.hidden) #player:not(.film-mode) .player-wrap,
+    .view:not(.hidden) .gal-map,
+    .view:not(.hidden) #cover .cover-title { animation: none; }
+  }
 </style>
 </head>
 <body>
