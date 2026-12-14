@@ -1674,8 +1674,13 @@
     /* forwards：动画结束停在 opacity 1，不被视图 .35s 过渡的残值拉回一截 */
     animation: glassReveal .3s ease-out forwards;
   }
-  /* ENTER 在场时身后视图别先跑完显现动画，ENTER 消失后才开始 */
-  body:has(#entryGate:not(.gone)) .view {
+  /* ENTER 在场时身后视图别先跑完显现动画，ENTER 消失后才开始。
+     选择器必须镜像上面的 glassReveal 规则：它带 :not(#player.film-mode)，
+     特异性（1 ID+3 类）高于 body:has(#entryGate…) .view（1 ID+2 类），
+     只写 .view 时 animation:none 压不住，动画 opacity 填充（.01→1 forwards）
+     反过来盖掉入口层的 opacity:0，锁卡就透到 ENTER 身后叠在一起
+     （2026-12-14 Joe 真机截图）。镜像后特异性更高，守卫才生效。 */
+  body:has(#entryGate:not(.gone)) .view:not(.hidden):not(#player.film-mode) {
     animation: none;
   }
   /* 霜面熔化顺延到淡入开始时再跑：隐形期底色没人看，
