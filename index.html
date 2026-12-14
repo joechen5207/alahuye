@@ -14,6 +14,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/sticker.png">
 <link rel="preload" href="assets/fonts/zcool-kuaile.woff2?v=3" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/noto-serif-sc-letter-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/noto-serif-sc-letter-bold.woff2" as="font" type="font/woff2" crossorigin>
 <style>
   @font-face { font-family: "ZCOOL KuaiLe"; src: url("assets/fonts/zcool-kuaile.woff2?v=2") format("woff2"), url("assets/fonts/zcool-kuaile.ttf") format("truetype"); font-display: swap; }
   @font-face { font-family: "Press Start 2P"; src: url("assets/fonts/press-start-2p.ttf") format("truetype"); font-display: swap; }
@@ -1594,6 +1596,11 @@
   }
   /* 信纸半透后引言正红在灰玻璃上发荧光，同取中间红 */
   .letter-popup .letter-quote { color: #cb3c2c; }
+  /* 贺信正文思源宋体 B（Joe 2026-12-14 选定：正式一点，站酷卡通体冲淡书信感）；
+     正文字重子集 regular/bold 仅含信内字形，称呼与红字句走 bold */
+  @font-face { font-family: "Noto Serif SC Letter"; src: url("assets/fonts/noto-serif-sc-letter-regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "Noto Serif SC Letter"; src: url("assets/fonts/noto-serif-sc-letter-bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+  .letter-paper, .letter-body { font-family: "Noto Serif SC Letter", "Songti SC", "STSong", "SimSun", serif; }
 
   /* ===== 液态玻璃卡顿优化（2026-12-14 Joe：看完视频几个玻璃弹窗有卡顿）=====
      根源：弹窗玻璃 blur18 之内每个按钮又叠一层 blur10 嵌套 backdrop，
