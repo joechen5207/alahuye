@@ -731,6 +731,20 @@
     #lockGate .lock-cal-btn { margin-top: 12px; padding: 8px 22px; font-size: 17px; }
   }
 
+  /* 桌面矮视口（2026-12-14 电脑真机反馈）：16:9 笔记本浏览器内容区约 700px 高，
+     桌面放大卡片 + 底部公路留白超过视口，flex 居中把卡顶顶出屏外、STILL LOCKED 标签被裁。
+     改顶部对齐 + 整页滚动兜底（卡片不能 overflow，会裁跨边框标签），并压缩卡片，
+     标签完整露出、底部像素车仍在公路带里。 */
+  @media (min-width: 1024px) and (max-height: 860px) {
+    #lockGate { justify-content: flex-start; overflow-y: auto; padding-top: calc(24px + env(safe-area-inset-top)); padding-bottom: calc(clamp(110px, 18dvh, 150px) + env(safe-area-inset-bottom)); }
+    .lock-road { height: clamp(110px, 18dvh, 150px); }
+    #lockGate .card { margin: auto 0; max-width: 540px; padding: 30px 36px 24px; }
+    #lockGate .lock-title { font-size: 21px; line-height: 1.5; margin-bottom: 14px; }
+    #lockGate .date { font-size: 23px; letter-spacing: 3px; margin-bottom: 12px; }
+    #lockGate .lock-count { font-size: 25px; line-height: 1.5; padding: 14px; margin-top: 4px; }
+    #lockGate .lock-cal-btn { margin-top: 12px; padding: 8px 22px; font-size: 17px; }
+  }
+
   #globalMute{position:fixed;top:calc(14px + env(safe-area-inset-top));right:14px;z-index:60;width:38px;height:38px;border:3px solid #f7ecd8;background:rgba(0,0,0,.45);color:#fff;font-size:17px;display:flex;align-items:center;justify-content:center;cursor:pointer}
 
   #lockBgmBtn{display:none!important}
