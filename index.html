@@ -1931,6 +1931,18 @@
       0 0 46px rgba(226,85,63,.28);
   }
   .maopian-scratch { border-color: #aeb9c6; background: #fdf6e3; }
+  /* Gemini 审查批（2026-12-14 晚）：
+     ① .center 原只有 align-self，.card 是 block 不是 flex，
+        #verify/#toPlay 在桌面左对齐（实测偏左 142/131px）。
+        改 block + margin auto，flex 父级里同样居中，不影响已居中的。 */
+  .px-btn.center { display: block; width: fit-content; margin-left: auto; margin-right: auto; }
+  /* ④ 信纸滚动条：原 thumb 深色边框在奶油纸上像一条深轨道。
+        改细、奶油半透明、轨道全透明，Firefox 同步。 */
+  .letter-popup { scrollbar-width: thin; scrollbar-color: rgba(160,120,80,.45) transparent; }
+  .letter-popup::-webkit-scrollbar { width: 6px; }
+  .letter-popup::-webkit-scrollbar-thumb { background: rgba(160,120,80,.40); border: none; border-radius: 3px; }
+  .letter-popup::-webkit-scrollbar-thumb:hover { background: rgba(160,120,80,.60); }
+  .letter-popup::-webkit-scrollbar-track { background: transparent; }
 </style>
 </head>
 <body>
@@ -4068,14 +4080,16 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     var ctx = maopianCanvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalCompositeOperation = 'destination-out';
-    /* 刮除：14px 圆刷沿路径落点，刮痕像指甲/硬币刮开涂层 */
+    /* 刮除：触摸 14px 圆刷像指甲/硬币；鼠标没触感反馈，加大到 22px，
+       桌面快速拖拽不用反复涂很多次（Gemini 审查）。完成阈值仍 45% 不变。 */
+    var brush = (e.pointerType === 'mouse') ? 22 : 14;
     var from = maopianLast || { x: x, y: y };
     var dist = Math.hypot(x - from.x, y - from.y);
     var steps = Math.max(1, Math.ceil(dist / 4));
     for (var si = 0; si <= steps; si++) {
       var sx = from.x + (x - from.x) * si / steps;
       var sy = from.y + (y - from.y) * si / steps;
-      ctx.beginPath(); ctx.arc(sx, sy, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(sx, sy, brush, 0, Math.PI * 2); ctx.fill();
     }
     maopianLast = { x: x, y: y };
     var now = Date.now();
@@ -4095,7 +4109,9 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   maopianCanvas.addEventListener('pointermove', function (e) {
     if (!maopianScratching || maopianRevealed) return;
     e.preventDefault();
-    scratchMaopianAt(e);
+    /* 快速拖拽时浏览器合并 pointermove，展开合并事件不漏刮痕 */
+    var evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || [e];
+    for (var i = 0; i < evs.length; i++) scratchMaopianAt(evs[i]);
   });
   function endMaopianScratch() {
     if (!maopianScratching) return;
@@ -5161,7 +5177,10 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       var ph = document.createElement('div');
       ph.className = 'gal-ph';
       var im = document.createElement('img');
-      im.loading = 'lazy';
+      /* 章内图 eager：31 张本就全站预缓存，lazy 在横向溢出容器里
+         可能迟迟不触发加载，露头的下一张看着像占位块（Gemini 审查） */
+      im.loading = 'eager';
+      im.decoding = 'async';
       im.src = galImgs[num - 1].src;
       im.alt = '作品';
       ph.appendChild(im);
@@ -5188,7 +5207,9 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
         e.target.classList.toggle('on', e.isIntersecting);
         if (e.isIntersecting) paint(cards.indexOf(e.target));
       });
-    }, { root: galTrack, threshold: .65 });
+    /* 显影门槛 .65→.5：滑到一半就开始显影，居中时已在浮现，
+       不再等完全居中才从纯色块开始 6 秒显影（Gemini 审查） */
+    }, { root: galTrack, threshold: .5 });
     cards.forEach(function (c) { galObserver.observe(c); });
     var dragging = false;
     function seek(e) {
@@ -5278,9 +5299,9 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
 
   document.addEventListener('keydown', function (e) {
     if (lightbox.classList.contains('hidden')) return;
-    if (e.key === 'ArrowLeft') navLB(-1);
-    else if (e.key === 'ArrowRight') navLB(1);
-    else if (e.key === 'Escape') closeLB();
+    if (e.key === 'ArrowLeft') { e.preventDefault(); navLB(-1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); navLB(1); }
+    else if (e.key === 'Escape') { e.preventDefault(); closeLB(); }
   });
 
   document.addEventListener('visibilitychange', function () {
