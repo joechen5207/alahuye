@@ -660,6 +660,7 @@
   #cover .lines p { font-size: 22px; }
   #cover .sub { font-size: 19px; }
   #cover .px-btn { font-size: 22px; }
+  .ask-sub { display: block; font-size: 12px; line-height: 1.2; opacity: .75; margin-top: 2px; letter-spacing: 1px; }
   /* 按钮层级引导：先看展（主按钮放大高亮），妄揣圣意小一号低调 */
   #cover #toGallery { font-size: 27px; padding: 16px 40px; box-shadow: 6px 6px 0 #2b2620; }
   #cover #toAsk { font-size: 18px; padding: 9px 24px; background: rgba(247,236,216,.78); color: #6b6154; border-width: 2px; box-shadow: 3px 3px 0 #2b2620; opacity: .9; }
@@ -987,8 +988,8 @@
     box-shadow:
       0 24px 60px rgba(0,0,0,.35),
       0 0 0 1px rgba(255,255,255,.32),
-      0 0 15px rgba(255,255,255,.55),
-      0 0 36px rgba(255,255,255,.34),
+      0 0 8px rgba(255,255,255,.35),
+      0 0 18px rgba(255,255,255,.18),
       inset 0 0 28px rgba(255,255,255,.22),
       inset 0 1px 0 rgba(255,255,255,.65),
       inset 0 -1px 0 rgba(255,255,255,.16),
@@ -1070,7 +1071,7 @@
     border: 1px solid rgba(255,255,255,.25);
     border-radius: 28px;
     box-shadow: 0 18px 40px rgba(0,0,0,.32), 0 0 0 1px rgba(255,255,255,.30),
-      0 0 15px rgba(255,255,255,.52), 0 0 34px rgba(255,255,255,.32),
+      0 0 8px rgba(255,255,255,.34), 0 0 18px rgba(255,255,255,.17),
       inset 0 1px 0 rgba(255,255,255,.70), inset 0 -1px 0 rgba(255,255,255,.22),
       inset 0 0 34px rgba(255,255,255,.20);
     font-size: clamp(46px, 12.5vw, 60px);
@@ -1194,8 +1195,8 @@
     box-shadow:
       0 24px 60px rgba(0,0,0,.35),
       0 0 0 1px rgba(255,255,255,.32),
-      0 0 15px rgba(255,255,255,.55),
-      0 0 36px rgba(255,255,255,.34),
+      0 0 8px rgba(255,255,255,.35),
+      0 0 18px rgba(255,255,255,.18),
       inset 0 0 28px rgba(255,255,255,.22),
       inset 0 1px 0 rgba(255,255,255,.65),
       inset 0 -1px 0 rgba(255,255,255,.16),
@@ -1240,8 +1241,8 @@
     box-shadow:
       0 24px 60px rgba(0,0,0,.35),
       0 0 0 1px rgba(255,255,255,.32),
-      0 0 15px rgba(255,255,255,.55),
-      0 0 36px rgba(255,255,255,.34),
+      0 0 8px rgba(255,255,255,.35),
+      0 0 18px rgba(255,255,255,.18),
       inset 0 0 28px rgba(255,255,255,.22),
       inset 0 1px 0 rgba(255,255,255,.65),
       inset 0 -1px 0 rgba(255,255,255,.16),
@@ -1311,8 +1312,8 @@
     box-shadow:
       0 24px 60px rgba(0,0,0,.35),
       0 0 0 1px rgba(255,255,255,.32),
-      0 0 15px rgba(255,255,255,.55),
-      0 0 36px rgba(255,255,255,.34),
+      0 0 8px rgba(255,255,255,.35),
+      0 0 18px rgba(255,255,255,.18),
       inset 0 0 28px rgba(255,255,255,.22),
       inset 0 1px 0 rgba(255,255,255,.65),
       inset 0 -1px 0 rgba(255,255,255,.16),
@@ -1819,7 +1820,7 @@
       <div class="sub">您的生日您做主</div>
       <div class="choices col">
         <button id="toGallery" class="px-btn center primary">看个展吧 ▸</button>
-        <button id="toAsk" class="px-btn center">妄揣圣意 ▸</button>
+        <button id="toAsk" class="px-btn center">妄揣圣意 ▸<span class="ask-sub">先看短片 1:18</span></button>
       </div>
     </div>
     <div id="cakeDone" class="cake-done" style="display:none">
@@ -2093,6 +2094,7 @@
       <h2>恭喜你，<br>彩蛋被你找到了</h2>
       <button id="egg2Btn" class="egg-mark" aria-label="彩蛋">!</button>
       <div id="ov4Wave" class="wave" style="display:none" aria-hidden="true"></div>
+      <div class="row"><button id="ov4Continue" class="px-btn primary">继续 ▸</button></div>
     </div>
   </div>
 
@@ -4277,6 +4279,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   var egg2Audio = document.getElementById('egg2Audio');
   var egg2Btn = document.getElementById('egg2Btn');
   var ov4Wave = document.getElementById('ov4Wave');
+  var ov4Continue = document.getElementById('ov4Continue');
   for (var j = 0; j < 13; j++) {
     var b = document.createElement('div');
     b.className = 'bar';
@@ -4291,7 +4294,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     egg2Gen++; egg2Playing = false;
     if (typeof egg2Timer !== 'undefined' && egg2Timer) { clearTimeout(egg2Timer); egg2Timer = null; }
     if (typeof egg2Audio !== 'undefined' && egg2Audio) { try { egg2Audio.pause(); } catch (e) {} }
-    if (typeof egg2Btn !== 'undefined' && egg2Btn) egg2Btn.classList.remove('playing');
+    if (typeof egg2Btn !== 'undefined' && egg2Btn) { egg2Btn.classList.remove('playing'); egg2Btn.disabled = false; }
     if (typeof ov4Wave !== 'undefined' && ov4Wave) ov4Wave.style.display = 'none';
     duckBgm(false);
   }
@@ -4310,7 +4313,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       if (!autoplay) { egg2Advance(true); return; }
       /* 自动播放被拦截：不推进，停在弹窗等用户点感叹号手动播 */
       if (egg2Timer) { clearTimeout(egg2Timer); egg2Timer = null; }
-      egg2Btn.classList.remove('playing');
+      egg2Btn.classList.remove('playing'); egg2Btn.disabled = false;
       ov4Wave.style.display = 'none';
       duckBgm(false);
     });
@@ -4318,13 +4321,14 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (egg2Timer) clearTimeout(egg2Timer);
     egg2Timer = setTimeout(function () { if (gen === egg2Gen) egg2Advance(); },
       ((isFinite(egg2Audio.duration) && egg2Audio.duration > 0) ? egg2Audio.duration + 2 : 10) * 1000);
-    egg2Btn.classList.add('playing');
+    egg2Btn.classList.add('playing'); egg2Btn.disabled = true; /* 播放中!防误停，推进走继续/播完 */
     ov4Wave.style.display = 'flex';
     duckBgm(true);
     hm('c0', 'egg2', 'p08');
   }
   function toggleEgg2() {
     ensureAudio();
+    if (egg2Playing) return; /* 播放中点!不许停掉归零卡住 */
     if (!egg2Audio.paused) {
       /* 手动停播：作废代次与播放标记，排队中的 ended/超时回调一律不推进 */
       stopEgg2();
@@ -4334,6 +4338,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     playEgg2(false);
   }
   egg2Btn.addEventListener('click', toggleEgg2);
+  if (ov4Continue) ov4Continue.addEventListener('click', function () { egg2Advance(true); });
   var egg2Timer = null, egg2Done = false;
   function egg2Advance(force) {
     /* 后台守卫（同 egg3Advance）：后台 ended/error/超时不推进到 ov5，
@@ -4345,7 +4350,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     egg2Done = true;
     try { egg2Audio.pause(); } catch (e) {} /* 超时推进时原语音可能还在响，必须掐掉 */
     if (egg2Timer) { clearTimeout(egg2Timer); egg2Timer = null; }
-    egg2Btn.classList.remove('playing');
+    egg2Btn.classList.remove('playing'); egg2Btn.disabled = false;
     ov4Wave.style.display = 'none';
     duckBgm(false);
     resetOv5();
