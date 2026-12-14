@@ -518,18 +518,18 @@
   /* 贺信正文保持原字体 */
   .letter-paper, .letter-body { font-family: "ZCOOL KuaiLe", "PingFang SC", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; }
 
-  /* ===== 锁定页像素公路动画 ===== */
-  #lockGate { padding-bottom: calc(clamp(124px, 22vh, 212px) + env(safe-area-inset-bottom)); }
+  /* ===== 锁定页背景：公路雪山视频（新生成素材，非正片）+ 深色蒙版 ===== */
   #lockGate .card { z-index: 2; }
-  .lock-road {
-    position: absolute; left: 0; right: 0; bottom: 0; z-index: 1;
-    width: 100%; height: clamp(124px, 22vh, 212px);
-    display: block; pointer-events: none;
-    image-rendering: pixelated; image-rendering: crisp-edges;
+  .lock-bg-video, .lock-bg-mask {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    pointer-events: none;
   }
-  @media (max-height: 700px) {
-    #lockGate { padding-bottom: calc(clamp(98px, 20vh, 142px) + env(safe-area-inset-bottom)); }
-    .lock-road { height: clamp(98px, 20vh, 142px); }
+  .lock-bg-video { z-index: 0; object-fit: cover; object-position: 50% 58%; background: #181e2c; }
+  .lock-bg-mask {
+    z-index: 1;
+    background:
+      radial-gradient(90% 70% at 50% 42%, rgba(10,14,24,.30), rgba(10,14,24,.58) 100%),
+      linear-gradient(rgba(10,14,24,.45), rgba(10,14,24,.45));
   }
   /* 桌面端锁定页：01.18 与倒计时放大为视觉焦点（移动端不变） */
   @media (min-width: 1024px) {
@@ -560,11 +560,11 @@
   @media (prefers-reduced-motion: reduce) {
     #lockGate .lock-count { animation: none; }
   }
-  /* 锁定页配乐开关：右下角、公路动画带上方，不遮卡片与小车 */
+  /* 锁定页配乐开关：右下角，不遮卡片（现由全局静音键替代，此键隐藏） */
   .lock-bgm-btn {
     position: absolute; z-index: 3;
     right: calc(14px + env(safe-area-inset-right));
-    bottom: calc(clamp(124px, 22vh, 212px) + 12px);
+    bottom: calc(14px + env(safe-area-inset-bottom));
     width: 40px; height: 40px; padding: 0;
     display: flex; align-items: center; justify-content: center;
     background: rgba(29,36,54,.85); border: 3px solid #2b2620;
@@ -578,9 +578,7 @@
   .lock-bgm-btn.muted { opacity: .62; }
   .lock-bgm-btn.muted .bgm-waves { display: none; }
   .lock-bgm-btn.muted .bgm-slash { display: block; }
-  @media (max-height: 700px) {
-    .lock-bgm-btn { bottom: calc(clamp(98px, 20vh, 142px) + 10px); }
-  }
+
   /* 锁定页「零点提醒我」：倒计时下方小像素按钮 */
   .lock-cal-btn {
     display: block; margin: 14px auto 0; padding: 7px 16px;
@@ -606,7 +604,7 @@
 
   /* 移动端锁定页紧凑版（2026-12-13 vivo 真机反馈：卡片太高遮车、顶部被裁、提醒按钮不明显） */
   @media (max-width: 700px) {
-    #lockGate { justify-content: flex-start; padding-top: calc(18px + env(safe-area-inset-top)); padding-bottom: calc(108px + env(safe-area-inset-bottom)); overflow-y: auto; }
+    #lockGate { justify-content: flex-start; padding-top: calc(18px + env(safe-area-inset-top)); padding-bottom: calc(18px + env(safe-area-inset-bottom)); overflow-y: auto; }
     #lockGate .card { padding: 26px 20px 18px; max-width: min(340px, calc(100vw - 40px)); }
     #lockGate .lock-title { font-size: 17px; line-height: 1.65; margin-bottom: 10px; }
     #lockGate .lines { gap: 6px; margin-bottom: 12px; }
@@ -614,8 +612,6 @@
     #lockGate .date { margin-bottom: 8px; }
     #lockGate .lock-count { margin-top: 8px; padding: 9px 10px; }
     #lockGate .lock-cal-btn { margin-top: 14px; padding: 12px 30px; font-size: 19px; color: #1d2436; background: #ffe9a8; box-shadow: 4px 4px 0 #e2553f; animation: lockCalPulse 1.6s ease-in-out infinite; }
-    .lock-road { height: 108px; }
-    .lock-bgm-btn { bottom: calc(108px + 10px); }
   }
   @keyframes lockCalPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
 
@@ -719,11 +715,10 @@
     #cover #toAsk { font-size: 16px; padding: 7px 22px; }
   }
 
-  /* 折叠内屏宽屏矮高（~4:3）：锁定卡片压缩，底部公路+像素车完整露出（覆盖桌面端放大规则） */
+  /* 折叠内屏宽屏矮高（~4:3）：锁定卡片压缩（覆盖桌面端放大规则），背景视频全屏垫底 */
   @media (min-width: 700px) and (max-height: 1100px) and (min-aspect-ratio: 1/1) and (max-aspect-ratio: 8/5) {
     /* 卡片本身不能 overflow-y:auto：会裁掉 top:-14px 跨边框的 STILL LOCKED 标签；改整页滚动兜底 */
-    #lockGate { justify-content: flex-start; overflow-y: auto; padding-top: calc(16px + env(safe-area-inset-top)); padding-bottom: calc(clamp(132px, 20dvh, 184px) + env(safe-area-inset-bottom)); }
-    .lock-road { height: clamp(132px, 20dvh, 184px); }
+    #lockGate { justify-content: flex-start; overflow-y: auto; padding-top: calc(16px + env(safe-area-inset-top)); padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
     #lockGate .card { margin: auto 0; max-width: 520px; padding: 24px 34px 20px; }
     #lockGate .lock-title { font-size: 20px; line-height: 1.55; margin-bottom: 12px; }
     #lockGate .date { font-size: 20px; letter-spacing: 2px; margin-bottom: 10px; }
@@ -732,12 +727,10 @@
   }
 
   /* 桌面矮视口（2026-12-14 电脑真机反馈）：16:9 笔记本浏览器内容区约 700px 高，
-     桌面放大卡片 + 底部公路留白超过视口，flex 居中把卡顶顶出屏外、STILL LOCKED 标签被裁。
-     改顶部对齐 + 整页滚动兜底（卡片不能 overflow，会裁跨边框标签），并压缩卡片，
-     标签完整露出、底部像素车仍在公路带里。 */
+     桌面放大卡片超过矮视口时 flex 居中会把卡顶顶出屏外、STILL LOCKED 标签被裁。
+     改顶部对齐 + 整页滚动兜底（卡片不能 overflow，会裁跨边框标签），并压缩卡片。 */
   @media (min-width: 1024px) and (max-height: 860px) {
-    #lockGate { justify-content: flex-start; overflow-y: auto; padding-top: calc(24px + env(safe-area-inset-top)); padding-bottom: calc(clamp(110px, 18dvh, 150px) + env(safe-area-inset-bottom)); }
-    .lock-road { height: clamp(110px, 18dvh, 150px); }
+    #lockGate { justify-content: flex-start; overflow-y: auto; padding-top: calc(24px + env(safe-area-inset-top)); padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
     #lockGate .card { margin: auto 0; max-width: 540px; padding: 30px 36px 24px; }
     #lockGate .lock-title { font-size: 21px; line-height: 1.5; margin-bottom: 14px; }
     #lockGate .date { font-size: 23px; letter-spacing: 3px; margin-bottom: 12px; }
@@ -970,7 +963,8 @@
 
   <!-- 视图 0：密码门 -->
   <section id="lockGate" class="view">
-    <canvas id="lockRoad" class="lock-road" aria-hidden="true"></canvas>
+    <video id="lockBgVideo" class="lock-bg-video" data-src="assets/bg_road.mp4" poster="assets/bg_road_poster.jpg" muted autoplay loop playsinline webkit-playsinline x5-playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+    <div class="lock-bg-mask" aria-hidden="true"></div>
     <div class="card">
       <div class="tag">STILL LOCKED</div>
       <div id="lockTitle" class="big gate-tip lock-title">朋友，心急吃不了热豆腐。<br>提前发给你只是怕你<br>生日周每天都喝多了而已。<br>虽然零点你大概率还没生下来，<br>但是是的，零点就解锁了。</div>
@@ -2305,6 +2299,36 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     im.onload = im.onerror = function () { done(); };
     im.src = url;
   }
+  var lockBgVideo = document.getElementById('lockBgVideo');
+  function lockBgStaticOnly() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
+    var c = navigator.connection;
+    if (c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || ''))) return true;
+    return false;
+  }
+  function playLockBgVideo() {
+    if (!lockBgVideo || lockBgStaticOnly()) return;
+    if (!lockBgVideo.getAttribute('src')) return; /* 还没轮到预缓存，poster 垫底 */
+    var p = lockBgVideo.play();
+    if (p && p.catch) p.catch(function () {}); /* 自动播放被拦就留 poster，不报错 */
+  }
+  function pauseLockBgVideo() {
+    if (lockBgVideo) { try { lockBgVideo.pause(); } catch (e) {} }
+  }
+  /* 微信等环境自动播放被拦时，锁页任意点按（含 ENTER 那一下冒泡）重试起播 */
+  document.addEventListener('pointerdown', function () {
+    if (typeof curView !== 'undefined' && curView === 'lockGate') playLockBgVideo();
+  });
+  function loadLockBgVideo(done) {
+    if (!lockBgVideo || lockBgStaticOnly()) { done(); return; }
+    if (!lockBgVideo.getAttribute('src')) lockBgVideo.setAttribute('src', lockBgVideo.getAttribute('data-src'));
+    preloadMediaEl(lockBgVideo, function () {
+      /* 预缓存轮到它时若仍在锁页（含 ENTER 未点，点开即是动的）就起播 */
+      if (!curView || curView === 'lockGate') playLockBgVideo();
+      else pauseLockBgVideo(); /* autoplay 属性可能已自启，人不在锁页就按住 */
+      done();
+    });
+  }
   function startPreloadAll() {
     if (preloadAllStarted) return;
     preloadAllStarted = true;
@@ -2315,6 +2339,10 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     var queue = mediaIds.map(function (id) {
       return function (done) { preloadMediaEl(document.getElementById(id), done); };
     });
+    /* 锁页背景视频排在关键音频之后、照片之前：poster 先垫底，
+       轮到它才赋 src 加载（preload=none + 无 src，不抢首屏 Vienna），
+       加载完若还在锁页就起播；reduced-motion / 省流量只留 poster 静帧 */
+    queue.push(function (done) { loadLockBgVideo(done); });
     /* 31 张照片 + 海报/贴纸，排在音频之后（音频更怕迟到） */
     var imgUrls = [];
     for (var n = 1; n <= 31; n++) imgUrls.push('assets/gal' + n + '.jpg');
@@ -2398,6 +2426,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     Object.keys(views).forEach(function (k) {
       views[k].classList.toggle('hidden', k !== name);
     });
+    if (name === 'lockGate') playLockBgVideo(); else pauseLockBgVideo();
     curView = name; curViewTime = Date.now();
     updateMuteVisibility();
     if (!restoring) hm('c0', 'e17', name);
@@ -3926,11 +3955,13 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       if (curOv === 'ov5') { egg3Done = false; resetOv5(); }
       setEggPlaying(false); setEgg28Playing(false); duckBgm(false);
       try { maopianVideo.pause(); } catch (e) {}
+      pauseLockBgVideo();
       stopBdayLoop(); /* 合成生日歌也要停，不许切后台还在响 */
       settleView(); settleOv(); settleStage();
       curViewTime = Date.now();
       if (curOv) curOvTime = Date.now();
     } else {
+      if (curView === 'lockGate') playLockBgVideo();
       /* 回前台：蛋糕完成页的生日歌循环恢复（ov1 的单次生日歌不重播） */
       if (coverDone && curView === 'cover' && !curOv && ovMaopian.classList.contains('hidden')) startBdayLoop();
       /* 报幕续播；清唱/小视频尝试续播，失败给手动按钮不卡死 */
@@ -4023,209 +4054,6 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   }
   restoreProgress();
 
-  /* ===== 锁定页像素公路：小车夜行（左肘搭窗框） ===== */
-  (function () {
-    var canvas = document.getElementById('lockRoad');
-    var gate = document.getElementById('lockGate');
-    if (!canvas || !gate || !canvas.getContext) return;
-    var ctx = canvas.getContext('2d');
-    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var W = 0, H = 0, carX = null, dashOff = 0, lastT = 0, stars = [];
-
-    function resize() {
-      var cw = canvas.clientWidth || window.innerWidth;
-      var ch = canvas.clientHeight || 140;
-      W = Math.max(80, Math.floor(cw / 4));
-      H = Math.max(28, Math.floor(ch / 4));
-      canvas.width = W; canvas.height = H;
-      ctx.imageSmoothingEnabled = false;
-      stars = [];
-      var seed = 42;
-      var rnd = function () { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
-      for (var i = 0; i < Math.floor(W / 7); i++) {
-        stars.push({ x: Math.floor(rnd() * W), y: Math.floor(rnd() * H * 0.52), p: rnd() * 6.28, s: rnd() > 0.9 ? 2 : 1 });
-      }
-      if (carX === null) carX = W * 0.10;
-      if (reduced) draw(0);
-    }
-
-    function R(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); }
-
-    function mountains(baseY, amp, color, off, snow) {
-      ctx.fillStyle = color;
-      var seg = 14;
-      for (var x = -seg; x < W + seg; x += 2) {
-        var wx = x + off;
-        var idx = Math.floor(wx / seg);
-        var frac = (wx - idx * seg) / seg;
-        var h1 = Math.abs(Math.sin(idx * 12.9898) * 43758.5453) % 1;
-        var h2 = Math.abs(Math.sin((idx + 1) * 12.9898) * 43758.5453) % 1;
-        var peak = amp * (0.35 + 0.65 * (h1 + (h2 - h1) * frac));
-        var top = Math.round(baseY - peak);
-        ctx.fillStyle = color;
-        ctx.fillRect(x, top, 2, baseY - top + 2);
-        if (snow && frac > 0.42 && frac < 0.58 && peak > amp * 0.72) R(x, top, 2, 1, '#f7ecd8');
-      }
-    }
-
-    function drawCar(x, y, t) {
-      var bob = reduced ? 0 : Math.round(Math.sin(t * 9) * 0.6);
-      y += bob;
-      var OUT = '#14100d', BODY = '#c94f38', BODY_D = '#a53e2c', GLASS = '#a9c8dd',
-          CABIN = '#1d2436', SKIN = '#e8b48c', HAIR = '#23201e', JACKET = '#3a4a63';
-
-      /* 车灯光束（像素抖动） */
-      ctx.globalAlpha = 0.24; ctx.fillStyle = '#ffe9a8';
-      ctx.beginPath();
-      ctx.moveTo(x + 53, y + 11); ctx.lineTo(x + 88, y + 6); ctx.lineTo(x + 88, y + 19); ctx.lineTo(x + 53, y + 14);
-      ctx.closePath(); ctx.fill();
-      ctx.globalAlpha = 0.5;
-      for (var d = 0; d < 14; d++) {
-        var bx = x + 56 + ((d * 7 + Math.floor(t * 22)) % 30);
-        R(bx, y + 8 + (d * 3) % 9, 1, 1, '#ffe9a8');
-      }
-      ctx.globalAlpha = 1;
-
-      /* 尾气 */
-      if (!reduced) {
-        for (var e = 0; e < 3; e++) {
-          var ph = (t * 1.4 + e / 3) % 1;
-          ctx.globalAlpha = 0.2 * (1 - ph);
-          R(x - 3 - ph * 9, y + 14 - ph * 3, 2, 2, '#cfd6e4');
-        }
-        ctx.globalAlpha = 1;
-      }
-
-      /* 车身下部 */
-      R(x + 3, y + 9, 48, 7, BODY);
-      R(x + 3, y + 14, 48, 2, BODY_D);
-      R(x + 2, y + 11, 2, 4, BODY);
-      R(x + 50, y + 10, 3, 5, BODY);
-      R(x + 51, y + 11, 2, 2, '#ffe9a8');
-      R(x + 2, y + 11, 1, 2, '#ff5a3c');
-      R(x + 3, y + 15, 48, 1, OUT);
-      R(x + 22, y + 10, 1, 5, BODY_D); R(x + 38, y + 10, 1, 5, BODY_D);
-      R(x + 34, y + 11, 3, 1, OUT);
-
-      /* 车厢：车顶、后窗玻璃、驾驶座车窗摇下 */
-      R(x + 11, y + 2, 27, 2, BODY);
-      R(x + 10, y + 3, 3, 7, BODY);
-      R(x + 37, y + 3, 2, 7, BODY);
-      R(x + 13, y + 4, 9, 5, GLASS);
-      R(x + 14, y + 4, 3, 1, '#d7e9f4');
-      R(x + 22, y + 3, 2, 7, BODY);
-      R(x + 24, y + 4, 13, 5, CABIN);
-
-      /* 驾驶员侧影：短发、络腮胡、银色眼镜框 */
-      R(x + 29, y + 3, 5, 2, HAIR);
-      R(x + 29, y + 5, 1, 3, HAIR);
-      R(x + 30, y + 5, 4, 3, SKIN);
-      R(x + 34, y + 6, 1, 1, SKIN);
-      R(x + 31, y + 8, 3, 1, HAIR);
-      R(x + 30, y + 6, 5, 1, '#dfe7ee');
-      R(x + 34, y + 6, 1, 1, '#ffffff');
-      R(x + 28, y + 8, 7, 2, JACKET);
-
-      /* 左手肘搭在车窗框上，前臂垂在车门外轻敲 */
-      var knock = reduced ? 0 : (Math.sin(t * 3.2) > 0.72 ? 1 : 0);
-      R(x + 26, y + 8, 3, 2, JACKET);
-      R(x + 24, y + 9, 3, 2, JACKET);
-      R(x + 24, y + 10, 2, 1, SKIN);
-      R(x + 24, y + 11, 2, 4, SKIN);
-      R(x + 24 + knock, y + 15, 2, 1, SKIN);
-
-      /* 右手扶方向盘下沿（车内暗影） */
-      R(x + 36, y + 9, 1, 3, OUT);
-      R(x + 35, y + 11, 2, 1, SKIN);
-
-      /* 轮拱与车轮（转动辐条） */
-      var wheels = [x + 12, x + 43];
-      for (var wi = 0; wi < 2; wi++) {
-        var cx = wheels[wi], cy = y + 16;
-        R(cx - 5, cy - 4, 10, 5, '#141a28');
-        R(cx - 4, cy - 3, 8, 7, '#191919');
-        R(cx - 3, cy - 4, 6, 1, '#191919');
-        R(cx - 3, cy + 3, 6, 1, '#191919');
-        var ang = reduced ? 0.6 : t * 7 + wi * 0.4;
-        for (var s2 = 0; s2 < 3; s2++) {
-          var a = ang + s2 * 2.094;
-          R(cx + Math.cos(a) * 2.4 - 0.5, cy + Math.sin(a) * 2.4 - 0.5, 1, 1, '#f7ecd8');
-          R(cx - Math.cos(a) * 2.4 - 0.5, cy - Math.sin(a) * 2.4 - 0.5, 1, 1, '#f7ecd8');
-        }
-        R(cx - 1, cy - 1, 2, 2, '#c9cfda');
-      }
-    }
-
-    function draw(t) {
-      ctx.clearRect(0, 0, W, H);
-      var roadY = H - 11;
-
-      for (var i = 0; i < stars.length; i++) {
-        var st = stars[i];
-        ctx.globalAlpha = reduced ? 0.8 : 0.45 + 0.55 * Math.abs(Math.sin(t * 1.6 + st.p));
-        R(st.x, st.y, st.s, st.s, st.p > 4.5 ? '#ffe9a8' : '#ffffff');
-      }
-      ctx.globalAlpha = 1;
-
-      /* 像素满月 */
-      var mx = W - 24, my = 4;
-      R(mx, my, 5, 1, '#f7ecd8'); R(mx - 1, my + 1, 7, 3, '#f7ecd8'); R(mx, my + 4, 5, 1, '#f7ecd8');
-      R(mx + 1, my + 2, 1, 1, '#e3d3ae'); R(mx + 4, my + 3, 1, 1, '#e3d3ae');
-
-      /* 流星（约 9 秒一次） */
-      if (!reduced) {
-        var cyc = t % 9;
-        if (cyc < 0.9) {
-          var sx = W * 0.72 - cyc * W * 0.34, sy = 3 + cyc * H * 0.30;
-          for (var m = 0; m < 7; m++) {
-            ctx.globalAlpha = 0.9 - m * 0.12;
-            R(sx + m * 2, sy - m * 1.1, 2, 1, '#ffffff');
-          }
-          ctx.globalAlpha = 1;
-        }
-      }
-
-      /* 远山视差 */
-      mountains(roadY + 1, H * 0.42, '#26324c', dashOff * 0.18, true);
-      mountains(roadY + 2, H * 0.26, '#1b2438', dashOff * 0.42, false);
-
-      /* 路边像素松树（近景视差） */
-      var treeGap = 46;
-      var treeOff = dashOff * 0.85 % treeGap;
-      for (var tx = -treeOff; tx < W + treeGap; tx += treeGap) {
-        var th = 7 + ((Math.floor((tx + dashOff * 0.85) / treeGap) * 7) % 3);
-        R(tx + 2, roadY - th, 1, th, '#101623');
-        R(tx, roadY - th + 2, 5, 2, '#16213a');
-        R(tx + 1, roadY - th, 3, 2, '#1d2c4a');
-      }
-
-      /* 公路 */
-      R(0, roadY, W, H - roadY, '#141a28');
-      R(0, roadY, W, 1, '#3d4a68');
-      var dashGap = 16, dashOffPx = dashOff % dashGap;
-      for (var dx = -dashOffPx; dx < W; dx += dashGap) R(dx, roadY + 6, 7, 1, '#ffe9a8');
-      R(0, H - 2, W, 2, '#0d1119');
-
-      drawCar(carX, roadY - 20, t);
-    }
-
-    function frame(now) {
-      requestAnimationFrame(frame);
-      if (document.hidden || gate.classList.contains('hidden')) { lastT = now; return; }
-      var dt = Math.min(0.05, (now - lastT) / 1000 || 0.016);
-      lastT = now;
-      var speed = (W + 110) / 18;
-      carX += speed * dt;
-      dashOff += speed * dt * 1.6;
-      if (carX > W + 12) carX = -96;
-      draw(now / 1000);
-    }
-
-    resize();
-    window.addEventListener('resize', resize);
-    if (!reduced) requestAnimationFrame(frame);
-    document.addEventListener('visibilitychange', function () { lastT = performance.now(); });
-  })();
 </script>
 <script>
   /* ===== 锁定页「零点提醒我」：生成 .ics 日历事件（2027-01-18 00:00 北京时间）
