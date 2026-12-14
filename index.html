@@ -1943,6 +1943,22 @@
   .letter-popup::-webkit-scrollbar-thumb { background: rgba(160,120,80,.40); border: none; border-radius: 3px; }
   .letter-popup::-webkit-scrollbar-thumb:hover { background: rgba(160,120,80,.60); }
   .letter-popup::-webkit-scrollbar-track { background: transparent; }
+
+  /* 豆包意见筛选（2026-12-14 晚，Joe：好的改、不好的拉倒）：
+     ① 地图卡底色偏紫灰、与封面/主片冷蓝不在同一色相——
+        玻璃底叠一层冷蓝压色相，SVG 山体 #31456e（偏紫）→冷蓝，
+        松林绿压成蓝绿，和公路雪山背景靠拢；玻璃呼吸/辉光不变。
+     ② ask 两枚米白胶囊主次没拉开——「戴了」升红玻璃主按钮
+        并放大一档，「没戴」保持奶油次选；两条路都通向开始，
+        只是视觉主次，不改流程。 */
+  .gal-map {
+    background:
+      linear-gradient(135deg, rgba(255,255,255,.13), rgba(255,255,255,.02) 42%, rgba(255,255,255,0) 58%),
+      linear-gradient(160deg, rgba(24,52,96,.34), rgba(10,24,52,.30) 70%),
+      rgba(160,190,230,.10);
+  }
+  #ask #yesHead { font-size: 24px; padding: 14px 44px; }
+  #ask #noHead { opacity: .92; }
 </style>
 </head>
 <body>
@@ -2249,7 +2265,7 @@
       </div>
       <div class="sub">您戴耳机了吗？</div>
       <div class="choices">
-        <button id="yesHead" class="px-btn">戴了</button>
+        <button id="yesHead" class="px-btn primary">戴了</button>
         <button id="noHead" class="px-btn">没戴</button>
       </div>
     </div>
@@ -2312,9 +2328,9 @@
           <path d="M0 300 Q90 250 130 300 T400 280 L400 380 L0 380Z" fill="#0e2a44" opacity=".8"/>
           <path d="M0 322 Q110 278 200 318 T400 308" stroke="rgba(127,178,217,.33)" fill="none" stroke-width="2"/>
           <path d="M0 346 Q120 308 220 342 T400 332" stroke="rgba(127,178,217,.27)" fill="none" stroke-width="2"/>
-          <g fill="#31456e"><path d="M8 96 L44 30 L80 96Z"/><path d="M52 100 L92 22 L132 100Z"/><path d="M104 98 L136 44 L168 98Z"/></g>
+          <g fill="#24466e"><path d="M8 96 L44 30 L80 96Z"/><path d="M52 100 L92 22 L132 100Z"/><path d="M104 98 L136 44 L168 98Z"/></g>
           <g fill="#f7ecd8"><path d="M36 48 L44 30 L52 48 L46 43 L42 48Z"/><path d="M82 42 L92 22 L102 42 L95 36 L89 42Z"/></g>
-          <g fill="#1d3a2a"><path d="M250 210 l10-26 10 26Z"/><path d="M278 224 l10-26 10 26Z"/><path d="M222 228 l9-22 9 22Z"/><path d="M306 208 l9-22 9 22Z"/></g>
+          <g fill="#17394a"><path d="M250 210 l10-26 10 26Z"/><path d="M278 224 l10-26 10 26Z"/><path d="M222 228 l9-22 9 22Z"/><path d="M306 208 l9-22 9 22Z"/></g>
           <ellipse cx="150" cy="240" rx="62" ry="24" fill="#173a5e"/>
           <ellipse cx="150" cy="240" rx="62" ry="24" fill="none" stroke="rgba(127,178,217,.4)"/>
           <path d="M60 340 Q120 260 70 180 Q40 110 92 54" stroke="rgba(255,233,168,.4)" stroke-width="2.5" fill="none" stroke-dasharray="7 7"/>
