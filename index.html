@@ -888,7 +888,7 @@
   .lock-cal-tip { color: rgba(255,255,255,.88); }
   .card .sub, .popup .note { color: #fff; }
   .letter-body { text-shadow: 0 1px 3px rgba(0,0,0,.65), 0 2px 10px rgba(0,0,0,.45); }
-  /* 主菜单主题字：加大 + 白色发光描边（不要金色），撤内嵌框让字直接压在玻璃上 */
+  /* 主菜单主题字：加大 + 白字黑晕，无框（不要金色/像素框），字直接压在玻璃上 */
   .cover-title, #cover .cover-title {
     background: transparent;
     color: #fff;
@@ -896,14 +896,13 @@
     border-radius: 0;
     box-shadow: none;
     font-size: clamp(46px, 12.5vw, 60px);
-    -webkit-text-stroke: 1px rgba(255,255,255,.85);
-    paint-order: stroke fill;
+    -webkit-text-stroke: 0 transparent;
     text-shadow:
-      0 0 6px rgba(255,255,255,.85),
-      0 0 18px rgba(255,255,255,.55),
-      0 0 42px rgba(255,255,255,.35),
-      0 2px 6px rgba(0,0,0,.55),
-      0 6px 24px rgba(0,0,0,.4);
+      0 0 6px rgba(0,0,0,.75),
+      0 0 18px rgba(0,0,0,.65),
+      0 0 42px rgba(0,0,0,.50),
+      0 2px 6px rgba(0,0,0,.70),
+      0 6px 24px rgba(0,0,0,.45);
   }
   @media (min-width: 1024px) {
     #cover .cover-title { font-size: 66px; }
@@ -1060,6 +1059,54 @@
   @media (prefers-reduced-transparency: reduce) {
     #player:not(.film-mode) .player-wrap { background: rgba(30,38,56,.88); }
   }
+
+  /* ===== 展览地图页：液态玻璃，公路背景透出 =====
+     地图容器同 .card 的 20% 白玻璃；SVG 地形降不透明度，
+     让身后公路雪山视频透进来，图钉保持实心可点 */
+  .gal-map {
+    background:
+      linear-gradient(135deg, rgba(255,255,255,.20), rgba(255,255,255,.04) 42%, rgba(255,255,255,0) 58%),
+      rgba(255,255,255,.14);
+    -webkit-backdrop-filter: blur(14px) saturate(1.5) brightness(1.05);
+    backdrop-filter: blur(14px) saturate(1.5) brightness(1.05);
+    border: 1px solid rgba(255,255,255,.55);
+    border-radius: 28px;
+    box-shadow:
+      0 24px 60px rgba(0,0,0,.35),
+      inset 0 1px 0 rgba(255,255,255,.75),
+      inset 0 -1px 0 rgba(255,255,255,.18),
+      inset 1px 0 0 rgba(255,255,255,.25),
+      inset -1px 0 0 rgba(255,255,255,.12);
+  }
+  .gal-map::before {
+    content: ""; position: absolute; top: 1px; left: 28px; right: 28px; height: 1px; z-index: 2;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.9), transparent);
+    pointer-events: none;
+  }
+  .gal-map svg { opacity: .55; }
+  .gal-map.dim svg { opacity: .4; }
+  .gal-title { text-shadow: 0 1px 3px rgba(0,0,0,.65), 0 4px 18px rgba(0,0,0,.45); }
+  .map-hint { color: #fff; opacity: .92; text-shadow: 0 1px 3px rgba(0,0,0,.65), 0 4px 18px rgba(0,0,0,.45); }
+  /* 查看全部：玻璃胶囊（同卡片内按钮） */
+  #galAllBtn {
+    background: rgba(255,255,255,.22);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,.55);
+    border-radius: 999px;
+    box-shadow: 0 10px 26px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.65);
+    text-shadow: 0 1px 3px rgba(0,0,0,.5);
+    -webkit-backdrop-filter: blur(10px) saturate(1.4);
+    backdrop-filter: blur(10px) saturate(1.4);
+  }
+  #galAllBtn:active { transform: translate(1px, 1px) scale(.98); box-shadow: 0 6px 16px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.6); }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .gal-map { background: rgba(30,38,56,.74); }
+    #galAllBtn { background: rgba(255,255,255,.18); }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .gal-map { background: rgba(30,38,56,.88); }
+    .gal-map svg { opacity: .85; }
+  }
 </style>
 </head>
 <body>
@@ -1185,7 +1232,7 @@
   <div id="entryGate"><button class="px-btn primary entry-btn" type="button">ENTER</button></div>
 
   <!-- 全站公路雪山背景（body 层固定，卡片页/相册页/报幕页/片头播放、主片暂停） -->
-  <video id="lockBgVideo" class="lock-bg-video" data-src="assets/bg_road.mp4" poster="assets/bg_road_poster.jpg" muted autoplay loop playsinline webkit-playsinline x5-playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+  <video id="lockBgVideo" class="lock-bg-video" data-src="assets/bg_road.mp4?v=2" poster="assets/bg_road_poster.jpg?v=2" muted autoplay loop playsinline webkit-playsinline x5-playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
   <div class="lock-bg-mask" aria-hidden="true"></div>
   <!-- 视图 0：密码门 -->
   <section id="lockGate" class="view">
