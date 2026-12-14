@@ -47,7 +47,7 @@
   }
 
   .view {
-    position: fixed; inset: 0;
+    position: fixed; inset: 0; z-index: 2;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     padding: calc(28px + env(safe-area-inset-top)) 24px calc(28px + env(safe-area-inset-bottom));
     transition: opacity .35s ease, visibility .35s ease;
@@ -58,7 +58,9 @@
   .card {
     position: relative;
     width: 100%; max-width: min(340px, calc(100vw - 48px));
-    background: #f7ecd8;
+    background: rgba(247,236,216,.70);
+    -webkit-backdrop-filter: blur(14px) saturate(1.15);
+    backdrop-filter: blur(14px) saturate(1.15);
     color: #2b2620;
     padding: 38px 28px 32px;
     border: 4px solid #2b2620;
@@ -119,7 +121,7 @@
   .sub { font-size: 21px; text-align: center; opacity: .7; margin-bottom: 28px; }
   .center { align-self: center; }
   .choices.col { flex-direction: column; align-items: center; gap: 16px; }
-  .px-btn.ghost { background: #f7ecd8; }
+  .px-btn.ghost { background: rgba(247,236,216,.78); }
   #gallery { justify-content: flex-start; overflow-y: auto; padding-top: calc(56px + env(safe-area-inset-top)); padding-bottom: 40px; }
   .gal-head { margin: 6px 0 18px; text-align: center; }
   .gal-title { font-family: "Press Start 2P", monospace; font-size: 20px; color: #ffe9a8; letter-spacing: 2px; }
@@ -307,7 +309,9 @@
   /* ===== 弹窗卡片 ===== */
   .popup {
     width: 100%; max-width: 400px;
-    background: #f7ecd8; color: #2b2620;
+    background: rgba(247,236,216,.70); color: #2b2620;
+    -webkit-backdrop-filter: blur(14px) saturate(1.15);
+    backdrop-filter: blur(14px) saturate(1.15);
     border: 4px solid #2b2620; box-shadow: 8px 8px 0 #11151f;
     padding: 42px 32px 34px; text-align: center;
   }
@@ -518,14 +522,9 @@
   /* 贺信正文保持原字体 */
   .letter-paper, .letter-body { font-family: "ZCOOL KuaiLe", "PingFang SC", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; }
 
-  /* ===== 锁定页背景：公路雪山视频（新生成素材，非正片）+ 深色蒙版 ===== */
-  /* 锁页卡片半透明毛玻璃：透出公路雪山，又不抢文字（仅锁页，其他卡片不变） */
-  #lockGate .card {
-    z-index: 2;
-    background: rgba(247,236,216,.70);
-    -webkit-backdrop-filter: blur(14px) saturate(1.15);
-    backdrop-filter: blur(14px) saturate(1.15);
-  }
+  /* ===== 全站背景：公路雪山视频（新生成素材，非正片）+ 深色蒙版 ===== */
+  /* 所有 .card/.popup 均为 70% 半透明毛玻璃（见上方基础规则），透出公路雪山又不抢文字；
+     背景视频固定在 body 层延续到密码/菜单等卡片页，放映/展厅页暂停只留静帧垫底 */
   .lock-bg-video, .lock-bg-mask {
     position: fixed; inset: 0; width: 100%; height: 100%;
     pointer-events: none;
@@ -656,7 +655,7 @@
   #cover .px-btn { font-size: 22px; }
   /* 按钮层级引导：先看展（主按钮放大高亮），妄揣圣意小一号低调 */
   #cover #toGallery { font-size: 27px; padding: 16px 40px; box-shadow: 6px 6px 0 #2b2620; }
-  #cover #toAsk { font-size: 18px; padding: 9px 24px; background: #f7ecd8; color: #6b6154; border-width: 2px; box-shadow: 3px 3px 0 #2b2620; opacity: .9; }
+  #cover #toAsk { font-size: 18px; padding: 9px 24px; background: rgba(247,236,216,.78); color: #6b6154; border-width: 2px; box-shadow: 3px 3px 0 #2b2620; opacity: .9; }
   @media (min-width: 1024px) {
     #cover .cover-title { font-size: 60px; padding: 22px 12px 20px; }
     #cover .lines p { font-size: 23px; }
@@ -967,10 +966,11 @@
 <button id="globalMute" aria-label="音乐开关" title="音乐">♪</button>
   <div id="entryGate"><button class="px-btn primary entry-btn" type="button">ENTER</button></div>
 
+  <!-- 全站公路雪山背景（body 层固定，卡片页播放、放映/展厅暂停） -->
+  <video id="lockBgVideo" class="lock-bg-video" data-src="assets/bg_road.mp4" poster="assets/bg_road_poster.jpg" muted autoplay loop playsinline webkit-playsinline x5-playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+  <div class="lock-bg-mask" aria-hidden="true"></div>
   <!-- 视图 0：密码门 -->
   <section id="lockGate" class="view">
-    <video id="lockBgVideo" class="lock-bg-video" data-src="assets/bg_road.mp4" poster="assets/bg_road_poster.jpg" muted autoplay loop playsinline webkit-playsinline x5-playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
-    <div class="lock-bg-mask" aria-hidden="true"></div>
     <div class="card">
       <div class="tag">STILL LOCKED</div>
       <div id="lockTitle" class="big gate-tip lock-title">朋友，心急吃不了热豆腐。<br>提前发给你只是怕你<br>生日周每天都喝多了而已。<br>虽然零点你大概率还没生下来，<br>但是是的，零点就解锁了。</div>
@@ -2306,6 +2306,9 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     im.src = url;
   }
   var lockBgVideo = document.getElementById('lockBgVideo');
+  /* 背景视频播放的卡片页；player/gallery 有自己的画面，暂停只留静帧垫底省解码 */
+  var BG_VIDEO_VIEWS = { lockGate: 1, gate: 1, consent: 1, cover: 1, ask: 1, ready: 1 };
+  function bgVideoView(name) { return !name || !!BG_VIDEO_VIEWS[name]; }
   function lockBgStaticOnly() {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
     var c = navigator.connection;
@@ -2321,17 +2324,17 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   function pauseLockBgVideo() {
     if (lockBgVideo) { try { lockBgVideo.pause(); } catch (e) {} }
   }
-  /* 微信等环境自动播放被拦时，锁页任意点按（含 ENTER 那一下冒泡）重试起播 */
+  /* 微信等环境自动播放被拦时，卡片页任意点按（含 ENTER 那一下冒泡）重试起播 */
   document.addEventListener('pointerdown', function () {
-    if (typeof curView !== 'undefined' && curView === 'lockGate') playLockBgVideo();
+    if (typeof curView !== 'undefined' && bgVideoView(curView)) playLockBgVideo();
   });
   function loadLockBgVideo(done) {
     if (!lockBgVideo || lockBgStaticOnly()) { done(); return; }
     if (!lockBgVideo.getAttribute('src')) lockBgVideo.setAttribute('src', lockBgVideo.getAttribute('data-src'));
     preloadMediaEl(lockBgVideo, function () {
-      /* 预缓存轮到它时若仍在锁页（含 ENTER 未点，点开即是动的）就起播 */
-      if (!curView || curView === 'lockGate') playLockBgVideo();
-      else pauseLockBgVideo(); /* autoplay 属性可能已自启，人不在锁页就按住 */
+      /* 预缓存轮到它时若仍在卡片页（含 ENTER 未点，点开即是动的）就起播 */
+      if (bgVideoView(curView)) playLockBgVideo();
+      else pauseLockBgVideo(); /* autoplay 属性可能已自启，人不在卡片页就按住 */
       done();
     });
   }
@@ -2345,9 +2348,9 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     var queue = mediaIds.map(function (id) {
       return function (done) { preloadMediaEl(document.getElementById(id), done); };
     });
-    /* 锁页背景视频排在关键音频之后、照片之前：poster 先垫底，
+    /* 背景视频排在关键音频之后、照片之前：poster 先垫底，
        轮到它才赋 src 加载（preload=none + 无 src，不抢首屏 Vienna），
-       加载完若还在锁页就起播；reduced-motion / 省流量只留 poster 静帧 */
+       加载完若还在卡片页就起播；reduced-motion / 省流量只留 poster 静帧 */
     queue.push(function (done) { loadLockBgVideo(done); });
     /* 31 张照片 + 海报/贴纸，排在音频之后（音频更怕迟到） */
     var imgUrls = [];
@@ -2432,7 +2435,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     Object.keys(views).forEach(function (k) {
       views[k].classList.toggle('hidden', k !== name);
     });
-    if (name === 'lockGate') playLockBgVideo(); else pauseLockBgVideo();
+    if (bgVideoView(name)) playLockBgVideo(); else pauseLockBgVideo();
     curView = name; curViewTime = Date.now();
     updateMuteVisibility();
     if (!restoring) hm('c0', 'e17', name);
@@ -3967,7 +3970,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       curViewTime = Date.now();
       if (curOv) curOvTime = Date.now();
     } else {
-      if (curView === 'lockGate') playLockBgVideo();
+      if (bgVideoView(curView)) playLockBgVideo();
       /* 回前台：蛋糕完成页的生日歌循环恢复（ov1 的单次生日歌不重播） */
       if (coverDone && curView === 'cover' && !curOv && ovMaopian.classList.contains('hidden')) startBdayLoop();
       /* 报幕续播；清唱/小视频尝试续播，失败给手动按钮不卡死 */
