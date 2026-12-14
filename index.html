@@ -4145,7 +4145,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
   var voiceIntroActive = false;
   /* 报幕已结束却迟到起播（微信缓冲竞态）立即掐掉，防叠进小视频 */
   introVoice.addEventListener('playing', function () { if (!voiceIntroActive) { try { introVoice.pause(); } catch (e) {} } });
-  function playVoiceIntro(withVoice) {
+  function playVoiceIntro() {
     hardStopMusic(); /* 报幕全程 BGM 硬停，不靠淡出 */
     try { intro.pause(); intro.muted = true; intro.volume = 0; intro.setAttribute('muted', ''); try { intro.currentTime = 0; } catch (e2) {} } catch (e) {}
     var done = false, raf = null, timer = null, pendingFinishHidden = false;
@@ -4216,11 +4216,11 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     };
     /* 切后台暂停报幕：停声停猴并冻结超时计时，回前台续播+按剩余量重武装，
        不让 dur+3 定时器在后台把流程推进到 player */
-    var voicePausedAt = null, voiceRemainingMs = withVoice ? durMs + 3000 : durMs;
+    var voicePausedAt = null, voiceRemainingMs = durMs + 3000;
     window.__pauseVoiceIntro = function () {
       if (done || voicePausedAt) return;
       voicePausedAt = performance.now();
-      voiceRemainingMs = Math.max(1000, (withVoice ? durMs + 3000 : durMs) - (voicePausedAt - startT));
+      voiceRemainingMs = Math.max(1000, durMs + 3000 - (voicePausedAt - startT));
       if (timer) { clearTimeout(timer); timer = null; }
       try { introVoice.pause(); } catch (e) {}
       try { voiceMonkey.pause(); } catch (e) {}
@@ -4234,25 +4234,20 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
       playLockBgVideo(); /* 回前台公路背景一并续播 */
       timer = setTimeout(finishFromMedia, voiceRemainingMs);
       try { var mp2 = voiceMonkey.play(); if (mp2 && mp2.catch) mp2.catch(function () {}); } catch (e) {}
-      if (withVoice) {
-        introVoice.muted = false;
-        var rp = introVoice.play();
-        if (rp && rp.catch) rp.catch(onVoicePlayReject); /* 续播被拒：后台冻结，前台进片头 */
-      }
+      introVoice.muted = false;
+      var rp = introVoice.play();
+      if (rp && rp.catch) rp.catch(onVoicePlayReject); /* 续播被拒：后台冻结，前台进片头 */
     };
     try { voiceMonkey.currentTime = 0; var mp = voiceMonkey.play(); if (mp && mp.catch) mp.catch(function () {}); } catch (e) {}
     hardStopMusic();
-    /* 没戴耳机也放猴子过渡（Joe 2026-12-14：两路线点开始吧都应有猴子），
-       只是不放报幕声，时长按报幕音频长度走完再进片头 */
-    timer = setTimeout(finishFromMedia, withVoice ? durMs + 3000 : durMs);
-    if (withVoice) {
-      introVoice.muted = false;
-      introVoice.onended = finishFromMedia;
-      introVoice.onerror = finishFromMedia;
-      try { introVoice.currentTime = 0; } catch (e) {}
-      var p = introVoice.play();
-      if (p && p.catch) p.catch(onVoicePlayReject);
-    }
+    /* 戴没戴耳机都放猴子+报幕声（Joe 2026-12-14：耳机选择不影响报幕） */
+    timer = setTimeout(finishFromMedia, durMs + 3000);
+    introVoice.muted = false;
+    introVoice.onended = finishFromMedia;
+    introVoice.onerror = finishFromMedia;
+    try { introVoice.currentTime = 0; } catch (e) {}
+    var p = introVoice.play();
+    if (p && p.catch) p.catch(onVoicePlayReject);
     raf = requestAnimationFrame(draw);
   }
   document.getElementById('toPlay').addEventListener('click', function () {
@@ -4270,7 +4265,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
           }).catch(function () {});
         else { intro.pause(); }
       } catch (e) {}
-      playVoiceIntro(headsetYes);
+      playVoiceIntro();
     }
   });
   document.getElementById('backBtn').addEventListener('click', function () {
