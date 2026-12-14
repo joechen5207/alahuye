@@ -669,18 +669,69 @@
     #cover #toAsk { font-size: 16px; padding: 7px 20px; }
   }
 
-  /* 入口陷阱页：全屏不透明星空底色，只透星空不透锁定卡片；点后音乐解锁并露出锁定页 */
+  /* 入口陷阱页（2026-12-14 液态玻璃化）：透明层透出身后公路雪山背景视频+蒙版，
+     只压一层轻暗角；星空保留在公路之上。点后音乐解锁并露出锁定页 */
   #entryGate { position: fixed; inset: 0; z-index: 999; display: flex; align-items: center; justify-content: center;
-    background:
-      radial-gradient(58% 42% at 18% 12%, rgba(91,116,174,.20), transparent 72%),
-      radial-gradient(46% 38% at 86% 78%, rgba(105,76,130,.13), transparent 74%),
-      radial-gradient(120% 90% at 50% 0%, #2c3854 0%, #232b3f 55%, #181e2c 100%);
-    background-color: #181e2c;
+    background: radial-gradient(90% 70% at 50% 42%, rgba(10,14,24,.08), rgba(10,14,24,.40) 100%);
     cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  /* 入口层在场时把星空画布抬到入口底色之上（pointer-events:none，不挡点击），ENTER 消失后自动回落 */
+  /* 入口层在场时把星空画布抬到公路视频之上（pointer-events:none，不挡点击），ENTER 消失后自动回落 */
   body:has(#entryGate:not(.gone)) #starfield,
   body:has(#entryGate:not(.gone)) .star-sparkles { z-index: 1000; }
-  #entryGate .entry-btn { font-family: "Press Start 2P", monospace; font-size: 26px; letter-spacing: .15em; padding: 24px 48px; }
+  /* 入口层透明后藏起身后视图与静音键，免得锁卡/♪ 透出来。
+     视图用 opacity 藏（.view 自带 .35s 过渡，ENTER 消失后锁卡淡入；
+     不用 visibility，免得过渡时序在微信内核里卡住不露出） */
+  body:has(#entryGate:not(.gone)) .view { opacity: 0; }
+  body:has(#entryGate:not(.gone)) #globalMute { visibility: hidden; }
+  /* ENTER：红玻璃胶囊（同卡片主按钮红玻璃，加大一档压阵） */
+  #entryGate .entry-btn {
+    font-family: "Press Start 2P", monospace; font-size: 26px; letter-spacing: .15em; padding: 24px 52px;
+    color: #fff;
+    background:
+      linear-gradient(135deg, rgba(255,255,255,.35), rgba(255,255,255,0) 42%),
+      linear-gradient(160deg, rgba(240,98,74,.72), rgba(226,85,63,.62) 55%, rgba(176,58,42,.66));
+    -webkit-backdrop-filter: blur(18px) saturate(1.6) brightness(1.08);
+    backdrop-filter: blur(18px) saturate(1.6) brightness(1.08);
+    border: 1px solid rgba(255,255,255,.6);
+    border-radius: 999px;
+    box-shadow:
+      0 24px 60px rgba(0,0,0,.35),
+      0 0 36px rgba(226,85,63,.45),
+      inset 0 1px 0 rgba(255,255,255,.85),
+      inset 0 -1px 0 rgba(255,255,255,.25),
+      inset 0 0 24px rgba(255,255,255,.18);
+    text-shadow: 0 1px 3px rgba(0,0,0,.55), 0 4px 18px rgba(0,0,0,.35);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    #entryGate .entry-btn:not(:disabled):hover {
+      transform: translateY(-2px) scale(1.06);
+      border-color: rgba(255,255,255,.98);
+      box-shadow:
+        0 28px 64px rgba(0,0,0,.38),
+        0 0 52px rgba(226,85,63,.85),
+        inset 0 1px 0 rgba(255,255,255,.95),
+        inset 0 0 28px rgba(255,255,255,.28);
+      filter: brightness(1.12);
+    }
+  }
+  #entryGate .entry-btn:not(:disabled):active {
+    transform: translateY(1px) scale(.95);
+    filter: brightness(1.18);
+    box-shadow:
+      0 10px 28px rgba(0,0,0,.32),
+      0 0 30px rgba(226,85,63,.7),
+      inset 0 1px 0 rgba(255,255,255,.85);
+  }
+  /* 不支持 backdrop-filter / 减少透明度：红玻璃退实心正红，白字仍可读 */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    #entryGate .entry-btn { background: rgba(226,85,63,.92); }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    #entryGate .entry-btn { background: rgba(226,85,63,.94); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #entryGate .entry-btn:not(:disabled):hover,
+    #entryGate .entry-btn:not(:disabled):active { transform: none; }
+  }
   #entryGate.gone { display: none; }
 
   /* 2026-12-13 折叠内屏反馈：聊天小视频竖屏贴合无黑边、主片放大、主菜单卡片完整显示 */
