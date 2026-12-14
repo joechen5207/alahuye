@@ -1779,7 +1779,7 @@
     <button id="galBack" class="back" aria-label="返回">‹</button>
     <div class="gal-head">
       <div class="gal-title">HIS SHOTS</div>
-      <span class="egg-hint" id="eggHintHead">👉</span><button id="eggBtnHead" class="egg-mark egg-mark--head" aria-label="彩蛋">!</button>
+      <span class="egg-hint" id="eggHintHead" style="display:none">👉</span><button id="eggBtnHead" class="egg-mark egg-mark--head" aria-label="彩蛋" aria-hidden="true" disabled style="display:none">!</button>
     </div>
     <div class="map-hint">请随机选择您的目的地</div>
     <div id="galHome" class="gal-map-wrap">
@@ -3941,6 +3941,21 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
     if (eggHintHead) eggHintHead.style.display = 'none';
     if (eggBtnHead) { eggBtnHead.style.display = 'none'; eggBtnHead.disabled = true; eggBtnHead.setAttribute('aria-hidden', 'true'); }
   }
+  /* 标题彩蛋只在点进 chapter / 查看全部后出现：地图页藏起手指+感叹号，
+     不提前剧透这是相册；回地图再藏，播完消失（eggHeadDone）后永不复现 */
+  function syncEggHead(el) {
+    var showEgg = !eggHeadDone && (el === galChapter || el === galAll);
+    if (eggHintHead) eggHintHead.style.display = showEgg ? '' : 'none';
+    if (eggBtnHead) {
+      eggBtnHead.style.display = showEgg ? '' : 'none';
+      eggBtnHead.disabled = !showEgg;
+      eggBtnHead.setAttribute('aria-hidden', showEgg ? 'false' : 'true');
+    }
+    if (!showEgg && eggAudio && !eggAudio.paused) {
+      eggAudio.pause(); eggAudio.currentTime = 0;
+      setEggPlaying(false); duckBgm(false);
+    }
+  }
   var eggBtnLb = document.getElementById('eggBtnLb');
   var eggWrapLb = document.getElementById('eggWrapLb');
   function setEggPlaying(on) {
@@ -4330,6 +4345,7 @@ var _q9 = window['_hm'+'t'] = window['_hm'+'t'] || [];
 
   function galShowOnly(el) {
     [galHome, galChapter, galAll, gal32].forEach(function (v) { v.style.display = (v === el) ? '' : 'none'; });
+    syncEggHead(el);
     /* 滚动重置：#gallery 是滚动容器，不重置会带着上一子页/上一轮的 scrollTop
        进地图/全部/章节，一进来就停在半截甚至底部出口按钮处 */
     var galEl = document.getElementById('gallery');
