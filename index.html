@@ -1017,15 +1017,16 @@
   .lock-bypass-tip { color: #e2553f !important; }
   .lock-cal-tip { color: rgba(255,255,255,.88); }
   .card .sub, .popup .note { color: #fff; }
-  /* 信纸浅色玻璃（Joe 2026-12-14：黑底白字眼睛累）：奶油磨砂玻璃+深色字，
-     海边亮帧透进来也压得住，不靠文字阴影硬撑 */
+  /* 信纸浅色玻璃（Joe 2026-12-14：黑底白字眼睛累；保留液态玻璃透感、别实色）：
+     半透奶油玻璃+深色字，背景透进来有折射感，靠 blur+亮度托住可读性，
+     不靠文字阴影硬撑；无 backdrop-filter / 减少透明度时才用实色兜底保可读 */
   #ovLetter { background: rgba(10,14,24,.36); }
   .popup.letter-popup {
     background:
-      linear-gradient(135deg, rgba(255,255,255,.55), rgba(255,255,255,.12) 42%, rgba(255,255,255,0) 58%),
-      rgba(247,236,216,.86);
-    -webkit-backdrop-filter: blur(22px) saturate(1.3) brightness(1.05);
-    backdrop-filter: blur(22px) saturate(1.3) brightness(1.05);
+      linear-gradient(135deg, rgba(255,255,255,.42), rgba(255,255,255,.10) 42%, rgba(255,255,255,0) 58%),
+      rgba(247,236,216,.55);
+    -webkit-backdrop-filter: blur(24px) saturate(1.35) brightness(1.08);
+    backdrop-filter: blur(24px) saturate(1.35) brightness(1.08);
     color: #2b2620;
     text-shadow: none;
   }
@@ -1502,6 +1503,41 @@
     .lb-nav:not(:disabled):hover { transform: translateY(-50%); }
     .gal-pin:not(:disabled):hover { transform: translate(-50%,-100%); }
   }
+
+  /* ===== 浅色玻璃上按钮深字（Joe 2026-12-14：白字压浅玻璃看不清，如信封「点开看看」）=====
+     次按钮改浅色玻璃胶囊+深字：底够亮，深字在亮帧/奶油信纸/深色公路上都读得清；
+     主按钮红玻璃白字不变，ENTER 不受影响。放最后覆盖前面白字规则与无 backdrop 兜底 */
+  .card .px-btn:not(.primary), .popup .px-btn:not(.primary),
+  #cover #toAsk, #galAllBtn, #lockGate .lock-cal-btn, .letter-hint {
+    background: linear-gradient(135deg, rgba(255,255,255,.84), rgba(247,236,216,.70));
+    color: #2b2620;
+    border: 1px solid rgba(43,38,32,.30);
+    text-shadow: none;
+    box-shadow: 0 10px 26px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.9),
+      inset 0 -1px 0 rgba(43,38,32,.10);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .card .px-btn:not(.primary):not(:disabled):hover,
+    .popup .px-btn:not(.primary):not(:disabled):hover,
+    #cover #toAsk:not(:disabled):hover, #galAllBtn:not(:disabled):hover,
+    #lockGate .lock-cal-btn:not(:disabled):hover,
+    .letter-seal:hover .letter-hint {
+      background: linear-gradient(135deg, rgba(255,255,255,.96), rgba(247,236,216,.88));
+      color: #2b2620;
+      border-color: rgba(43,38,32,.50);
+      box-shadow: 0 16px 36px rgba(0,0,0,.32), 0 0 24px rgba(255,255,255,.55),
+        inset 0 1px 0 rgba(255,255,255,1), inset 0 0 18px rgba(255,255,255,.35);
+      filter: brightness(1.04);
+    }
+  }
+  /* 生日字（Joe 2026-12-14）：正红 #e2553f 压日出亮帧发脏、深红 #b42318 又太沉，
+     取中间值 #cb3c2c；阴影改浅色微光，不再深阴影掺灰 */
+  #ov1 .popup h2 {
+    color: #cb3c2c;
+    text-shadow: 0 1px 0 rgba(255,255,255,.45), 0 2px 12px rgba(255,255,255,.30);
+  }
+  /* 信纸半透后引言正红在灰玻璃上发荧光，同取中间红 */
+  .letter-popup .letter-quote { color: #cb3c2c; }
 </style>
 </head>
 <body>
