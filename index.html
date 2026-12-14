@@ -888,13 +888,19 @@
   .lock-cal-tip { color: rgba(255,255,255,.88); }
   .card .sub, .popup .note { color: #fff; }
   .letter-body { text-shadow: 0 1px 3px rgba(0,0,0,.65), 0 2px 10px rgba(0,0,0,.45); }
-  /* 主菜单主题字：加大 + 白字黑晕，无框（不要金色/像素框），字直接压在玻璃上 */
+  /* 主菜单主题字：加大 + 白字黑晕 + C 圆角玻璃牌框（Joe 2026-12-14 选 C，不要金色/像素框） */
   .cover-title, #cover .cover-title {
-    background: transparent;
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(160deg, rgba(255,255,255,.30), rgba(255,255,255,.12) 55%, rgba(255,255,255,.20));
+    -webkit-backdrop-filter: blur(14px) saturate(1.5) brightness(1.06);
+    backdrop-filter: blur(14px) saturate(1.5) brightness(1.06);
     color: #fff;
-    border: none;
-    border-radius: 0;
-    box-shadow: none;
+    border: 1px solid rgba(255,255,255,.65);
+    border-radius: 28px;
+    box-shadow: 0 18px 40px rgba(0,0,0,.32), 0 0 26px rgba(255,255,255,.22),
+      inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(255,255,255,.28),
+      inset 0 0 34px rgba(255,255,255,.16);
     font-size: clamp(46px, 12.5vw, 60px);
     -webkit-text-stroke: 0 transparent;
     text-shadow:
@@ -903,6 +909,20 @@
       0 0 42px rgba(0,0,0,.50),
       0 2px 6px rgba(0,0,0,.70),
       0 6px 24px rgba(0,0,0,.45);
+  }
+  /* 玻璃牌顶部反光：高光线 + 斜向光泽，压在底色上、字下 */
+  #cover .cover-title::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background:
+      linear-gradient(90deg, transparent, rgba(255,255,255,.95), transparent) top 1px left 28px right 28px / calc(100% - 56px) 1px no-repeat,
+      linear-gradient(115deg, rgba(255,255,255,.38), rgba(255,255,255,0) 42%);
+  }
+  #cover .cover-title span { position: relative; z-index: 1; }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    #cover .cover-title { background: rgba(30,38,56,.55); }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    #cover .cover-title { background: rgba(30,38,56,.72); }
   }
   @media (min-width: 1024px) {
     #cover .cover-title { font-size: 66px; }
@@ -1106,6 +1126,136 @@
   @media (prefers-reduced-transparency: reduce) {
     .gal-map { background: rgba(30,38,56,.88); }
     .gal-map svg { opacity: .85; }
+  }
+
+  /* ===== 全站按钮特效（2026-12-14）：hover 放大发光边框变亮，active 按下 =====
+     桌面鼠标走 hover（仅 hover 设备，防触摸粘滞），触摸走 active；禁用态无特效。
+     放样式表最后覆盖前面各页的弱反馈；带定位 transform 的（lb-nav/gal-pin）单独保留。 */
+  button, .letter-seal, .photo img, .gal-grid img {
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease,
+      border-color .16s ease, filter .16s ease, color .16s ease;
+  }
+  .cf-card { transition: transform .42s cubic-bezier(.25,.9,.3,1.02), opacity .42s,
+    box-shadow .16s ease, border-color .16s ease, filter .16s ease; }
+  .gal-pin { transition: opacity 1s, transform .16s ease, filter .16s ease; }
+  button:disabled { cursor: not-allowed; }
+  button:focus-visible { outline: 3px solid #ffe9a8; outline-offset: 2px;
+    box-shadow: 0 0 0 5px rgba(255,233,168,.35), 0 0 22px rgba(255,233,168,.65); }
+
+  @media (hover: hover) and (pointer: fine) {
+    /* 玻璃胶囊（卡片/弹窗/查看全部/零点提醒/信封提示） */
+    .card .px-btn:not(:disabled):hover, .popup .px-btn:not(:disabled):hover,
+    #galAllBtn:not(:disabled):hover, #lockGate .lock-cal-btn:not(:disabled):hover,
+    .letter-seal:hover .letter-hint {
+      transform: translateY(-2px) scale(1.06);
+      background: rgba(255,255,255,.40);
+      border-color: rgba(255,255,255,.98);
+      box-shadow: 0 16px 36px rgba(0,0,0,.35), 0 0 24px rgba(255,255,255,.55),
+        inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 18px rgba(255,255,255,.28);
+      filter: brightness(1.12);
+    }
+    .card .px-btn.primary:not(:disabled):hover, .popup .px-btn.primary:not(:disabled):hover,
+    #cover #toGallery:not(:disabled):hover {
+      background: rgba(240,98,74,.96);
+      box-shadow: 0 16px 36px rgba(0,0,0,.35), 0 0 28px rgba(226,85,63,.85),
+        inset 0 1px 0 rgba(255,255,255,.9), inset 0 0 18px rgba(255,255,255,.25);
+    }
+    #cover #toAsk:not(:disabled):hover { background: rgba(255,255,255,.34); }
+    #lockGate .lock-cal-btn:not(:disabled):hover { background: rgba(255,240,190,1); color: #1d2436; }
+    /* 像素按钮（展厅/再次浏览/ENTER 等非玻璃处） */
+    .px-btn:not(:disabled):hover {
+      transform: translateY(-2px) scale(1.05);
+      border-color: #fff2c4;
+      box-shadow: 6px 6px 0 #2b2620, 0 0 24px rgba(255,233,168,.75);
+      filter: brightness(1.12);
+    }
+    /* 圆形/方形小按钮：返回、静音、彩蛋、播放 */
+    .back:not(:disabled):hover, #globalMute:not(:disabled):hover,
+    .egg-mark:not(:disabled):hover, .lock-bgm-btn:not(:disabled):hover {
+      transform: scale(1.14);
+      background: rgba(226,85,63,.88);
+      border-color: #fff;
+      box-shadow: 0 0 22px rgba(226,85,63,.85), inset 0 1px 0 rgba(255,255,255,.8);
+      filter: brightness(1.12);
+    }
+    .egg-mark:not(:disabled):hover { animation-play-state: paused; }
+    .popup .egg-mark:not(:disabled):hover { background: rgba(255,233,168,1); color: #2b2620; }
+    .film-play-btn:not(:disabled):hover {
+      transform: scale(1.12);
+      background: rgba(226,85,63,.85); border-color: #fff;
+      box-shadow: 0 0 30px rgba(226,85,63,.9), inset 0 1px 0 rgba(255,255,255,.8);
+    }
+    .film-ctl-btn:not(:disabled):hover {
+      transform: scale(1.25); color: #ffe9a8;
+      text-shadow: 0 0 12px rgba(255,233,168,.95);
+    }
+    .film-skip:not(:disabled):hover {
+      transform: scale(1.06); color: #fff;
+      text-shadow: 0 0 14px rgba(255,255,255,.9);
+    }
+    .film-progress:hover { filter: brightness(1.3) drop-shadow(0 0 6px rgba(226,85,63,.9)); }
+    /* 灯箱左右键：保留 translateY(-50%) 定位 */
+    .lb-nav:not(:disabled):hover {
+      transform: translateY(-50%) scale(1.14);
+      background: rgba(226,85,63,.92); border-color: #fff;
+      box-shadow: 0 0 24px rgba(226,85,63,.9);
+    }
+    /* 地图图钉（含金色 ?）：保留 translate(-50%,-100%) 定位 */
+    .gal-pin:not(:disabled):hover { transform: translate(-50%,-100%) scale(1.14); filter: brightness(1.15); }
+    .gal-pin:not(:disabled):hover i { box-shadow: 0 0 26px rgba(226,85,63,.95), 0 0 8px rgba(255,255,255,.8); }
+    .gal-pin:not(:disabled):hover span { background: rgba(226,85,63,.9); }
+    .gal-pin.q:not(:disabled):hover i { box-shadow: 0 0 44px #ffd94d, 0 0 100px rgba(255,217,77,.9); }
+    /* 照片 / 封面卡 / 信封 */
+    .photo img:hover, .gal-grid img:hover {
+      transform: translateY(-3px) scale(1.02);
+      border-color: #ffe9a8;
+      box-shadow: 7px 7px 0 #11151f, 0 0 26px rgba(255,233,168,.6);
+      filter: brightness(1.08);
+    }
+    .cf-card:hover { border-color: #ffe9a8; filter: brightness(1.1);
+      box-shadow: 0 28px 52px rgba(0,0,0,.55), 0 0 30px rgba(255,233,168,.5); }
+    .letter-seal:hover .letter-envelope { filter: brightness(1.15) drop-shadow(0 0 14px rgba(255,233,168,.8)); }
+  }
+
+  /* 按下（触摸+鼠标通用）：缩小回弹、发光收紧 */
+  .px-btn:not(:disabled):active, .card .px-btn:not(:disabled):active,
+  .popup .px-btn:not(:disabled):active, .card .px-btn.primary:not(:disabled):active,
+  .popup .px-btn.primary:not(:disabled):active, #cover #toGallery:not(:disabled):active,
+  #cover #toAsk:not(:disabled):active, #galAllBtn:not(:disabled):active,
+  #lockGate .lock-cal-btn:not(:disabled):active, .lock-bgm-btn:not(:disabled):active {
+    transform: translateY(1px) scale(.95);
+    filter: brightness(1.18);
+    box-shadow: 0 6px 16px rgba(0,0,0,.3), 0 0 18px rgba(255,255,255,.55),
+      inset 0 1px 0 rgba(255,255,255,.85);
+  }
+  .back:not(:disabled):active, #globalMute:not(:disabled):active,
+  .egg-mark:not(:disabled):active, .film-play-btn:not(:disabled):active {
+    transform: scale(.9);
+    background: rgba(226,85,63,.95); border-color: #fff;
+    box-shadow: 0 0 18px rgba(226,85,63,.9);
+    filter: brightness(1.15);
+  }
+  .egg-mark:not(:disabled):active { animation-play-state: paused; }
+  .film-ctl-btn:not(:disabled):active { transform: scale(.88); color: #ffe9a8; }
+  .film-skip:not(:disabled):active { transform: scale(.95); color: #fff; }
+  .lb-nav:not(:disabled):active {
+    transform: translateY(-50%) scale(.9);
+    background: rgba(226,85,63,.95); border-color: #fff;
+    box-shadow: 0 0 18px rgba(226,85,63,.9);
+  }
+  .gal-pin:not(:disabled):active { transform: translate(-50%,-100%) scale(.92); filter: brightness(1.2); }
+  .photo img:active, .gal-grid img:active { transform: scale(.98); filter: brightness(1.1); }
+  .letter-seal:active .letter-hint { transform: scale(.95); filter: brightness(1.15); }
+
+  @media (prefers-reduced-motion: reduce) {
+    button, .letter-seal, .photo img, .gal-grid img { transition: none; }
+    .px-btn:not(:disabled):hover, .back:not(:disabled):hover, #globalMute:not(:disabled):hover,
+    .egg-mark:not(:disabled):hover, .film-play-btn:not(:disabled):hover,
+    .film-ctl-btn:not(:disabled):hover, .film-skip:not(:disabled):hover,
+    .photo img:hover, .gal-grid img:hover { transform: none; }
+    .lb-nav:not(:disabled):hover { transform: translateY(-50%); }
+    .gal-pin:not(:disabled):hover { transform: translate(-50%,-100%); }
   }
 </style>
 </head>
