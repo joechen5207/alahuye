@@ -973,13 +973,13 @@
     }
   }
 
-  /* ===== 液态玻璃（2026-12-14 Joe 选定）：20% 白 + C 强发光边（弱白描边+外圈光晕+内发光），白字深阴影 =====
+  /* ===== 液态玻璃（2026-12-14 Joe 选定 15%，原 20% 太闷）：15% 白 + C 强发光边（弱白描边+外圈光晕+内发光），白字深阴影 =====
      全 .card/.popup 统一；背景公路雪山透进来，不再是灰奶油实心块 */
   .card, .popup {
     position: relative;
     background:
-      linear-gradient(135deg, rgba(255,255,255,.20), rgba(255,255,255,.04) 42%, rgba(255,255,255,0) 58%),
-      rgba(255,255,255,.20);
+      linear-gradient(135deg, rgba(255,255,255,.15), rgba(255,255,255,.03) 42%, rgba(255,255,255,0) 58%),
+      rgba(255,255,255,.15);
     -webkit-backdrop-filter: blur(18px) saturate(1.6) brightness(1.08);
     backdrop-filter: blur(18px) saturate(1.6) brightness(1.08);
     border: 1px solid rgba(255,255,255,.22);
@@ -1063,7 +1063,7 @@
   .cover-title, #cover .cover-title {
     position: relative;
     overflow: hidden;
-    background: linear-gradient(160deg, rgba(255,255,255,.30), rgba(255,255,255,.12) 55%, rgba(255,255,255,.20));
+    background: linear-gradient(160deg, rgba(255,255,255,.23), rgba(255,255,255,.09) 55%, rgba(255,255,255,.15));
     -webkit-backdrop-filter: blur(14px) saturate(1.5) brightness(1.06);
     backdrop-filter: blur(14px) saturate(1.5) brightness(1.06);
     color: #fff;
@@ -1185,8 +1185,8 @@
     position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%);
     width: min(310px, 76vw); padding: 10px;
     background:
-      linear-gradient(135deg, rgba(255,255,255,.20), rgba(255,255,255,.04) 42%, rgba(255,255,255,0) 58%),
-      rgba(255,255,255,.20);
+      linear-gradient(135deg, rgba(255,255,255,.15), rgba(255,255,255,.03) 42%, rgba(255,255,255,0) 58%),
+      rgba(255,255,255,.15);
     -webkit-backdrop-filter: blur(18px) saturate(1.6) brightness(1.08);
     backdrop-filter: blur(18px) saturate(1.6) brightness(1.08);
     border: 1px solid rgba(255,255,255,.22);
@@ -1231,8 +1231,8 @@
     max-width: min(92vw, 440px, calc((100dvh - 190px) * 9 / 16));
     margin: 0 auto; padding: 10px;
     background:
-      linear-gradient(135deg, rgba(255,255,255,.20), rgba(255,255,255,.04) 42%, rgba(255,255,255,0) 58%),
-      rgba(255,255,255,.20);
+      linear-gradient(135deg, rgba(255,255,255,.15), rgba(255,255,255,.03) 42%, rgba(255,255,255,0) 58%),
+      rgba(255,255,255,.15);
     -webkit-backdrop-filter: blur(18px) saturate(1.6) brightness(1.08);
     backdrop-filter: blur(18px) saturate(1.6) brightness(1.08);
     border: 1px solid rgba(255,255,255,.22);
@@ -1281,12 +1281,12 @@
   }
 
   /* ===== 展览地图页：液态玻璃，公路背景透出 =====
-     地图容器同 .card 的 20% 白玻璃；SVG 地形降不透明度，
+     地图容器同 .card 的 15% 白玻璃（底 .11 更透）；SVG 地形降不透明度，
      让身后公路雪山视频透进来，图钉保持实心可点 */
   .gal-map {
     background:
-      linear-gradient(135deg, rgba(255,255,255,.20), rgba(255,255,255,.04) 42%, rgba(255,255,255,0) 58%),
-      rgba(255,255,255,.14);
+      linear-gradient(135deg, rgba(255,255,255,.15), rgba(255,255,255,.03) 42%, rgba(255,255,255,0) 58%),
+      rgba(255,255,255,.11);
     -webkit-backdrop-filter: blur(14px) saturate(1.5) brightness(1.05);
     backdrop-filter: blur(14px) saturate(1.5) brightness(1.05);
     border: 1px solid rgba(255,255,255,.22);
